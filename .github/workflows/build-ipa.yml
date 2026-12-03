@@ -1,0 +1,57 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Unzip source
+        run: |
+          cat src.zip.00 src.zip.01 src.zip.02 src.zip.03 src.zip.04 src.zip.05 src.zip.06 src.zip.07 > ZhanQianJun-source.zip
+          unzip -o ZhanQianJun-source.zip -d src
+
+      - name: Build (no code signing)
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project src/ZhanQianJun.xcodeproj \
+            -scheme ZhanQianJun \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/ZhanQianJun.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "App not found at $APP_PATH"
+            find "$RUNNER_TEMP/DerivedData/Build/Products" -maxdepth 2 -print
+            exit 1
+          fi
+          rm -rf Payload ZhanQianJun-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry ZhanQianJun-unsigned.ipa Payload
+          ls -lh ZhanQianJun-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZhanQianJun-unsigned-ipa
+          path: ZhanQianJun-unsigned.ipa
+          if-no-files-found: error
