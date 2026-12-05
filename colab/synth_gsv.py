@@ -1,46 +1,63 @@
-"""Synthesize ep01 v3 lines with the narr2 weights via GPT-SoVITS api_v2."""
-import glob, io, subprocess, sys, time
-import numpy as np
+# Synthesize ep01 v3 lines with the narr2 weights via GPT-SoVITS api_v2.
+# Usage: python3 synth_gsv.py <workdir>   (workdir has weights/ and lines.txt)
+import glob, json, os, subprocess, sys, time
 import requests
-import soundfile as sf
 
-WORK = sys.argv[1] if len(sys.argv) > 1 else "."
-W = glob.glob(WORK + "/weights/*")
-gpt = next(p for p in W if p.endswith(".ckpt"))
-sov = next(p for p in W if p.endswith(".pth"))
-ref = next(p for p in W if p.endswith(".wav") and "ref" in p)
-reftxt = open(next(p for p in W if p.endswith("ref.txt")), encoding="utf-8").read().strip()
-print("GPT:", gpt, "\nSOV:", sov, "\nREF:", ref, "\nREFTXT:", reftxt, flush=True)
+work = sys.argv[1] if len(sys.argv) > 1 else "/root/gsv-work"
+gsv = os.path.join(work, "GPT-SoVITS")
+w = os.path.join(work, "weights")
+ckpt = sorted(glob.glob(w + "/*.ckpt"))[0]
+pth = sorted(glob.glob(w + "/*.pth"))[0]
+ref = sorted(glob.glob(w + "/*.wav"))[0]
+reftxt = open(sorted(glob.glob(w + "/*.txt"))[0], encoding="utf-8").read().strip()
+print("GPT:", ckpt); print("SOV:", pth); print("REF:", ref); print("REFTXT:", reftxt[:30])
 
-srv = subprocess.Popen(
-    ["python", "api_v2.py", "-a", "127.0.0.1", "-p", "9880", "-g", gpt, "-s", sov],
-    cwd=WORK + "/GPT-SoVITS",
-    stdout=open(WORK + "/api.log", "w"), stderr=subprocess.STDOUT)
-for _ in range(90):
+# Newer api_v2.py takes weights only via a tts_infer yaml config.
+import yaml
+cfg_path = os.path.join(gsv, "GPT_SoVITS/configs/tts_infer.yaml")
+cfg = yaml.safe_load(open(cfg_path, encoding="utf-8"))
+custom = cfg.setdefault("custom", {})
+custom["gpt_path"] = ckpt
+custom["sovits_path"] = pth
+custom["device"] = "cuda"
+custom["is_half"] = True
+my_cfg = os.path.join(work, "tts_infer.yaml")
+yaml.safe_dump(cfg, open(my_cfg, "w", encoding="utf-8"), allow_unicode=True)
+print("config written:", my_cfg)
+
+log = open(os.path.join(work, "api.log"), "w")
+proc = subprocess.Popen(
+    [sys.executable, "api_v2.py", "-c", my_cfg, "-a", "127.0.0.1", "-p", "9880"],
+    cwd=gsv, stdout=log, stderr=subprocess.STDOUT)
+base = "http://127.0.0.1:9880"
+for i in range(120):
     try:
-        requests.get("http://127.0.0.1:9880/control", timeout=2)
+        requests.get(base + "/control", timeout=2)
         break
     except Exception:
+        if proc.poll() is not None:
+            print("api exited early, see api.log"); sys.exit(1)
         time.sleep(3)
 else:
-    raise SystemExit("api server did not come up; see api.log")
-print("server up", flush=True)
+    print("api server did not come up"); sys.exit(1)
+print("api up")
 
-lines = [l.strip() for l in open(WORK + "/lines.txt", encoding="utf-8") if l.strip()]
-wavs, sr = [], 32000
-for i, line in enumerate(lines):
-    r = requests.post("http://127.0.0.1:9880/tts", json={
-        "text": line, "text_lang": "zh", "ref_audio_path": ref,
-        "prompt_text": reftxt, "prompt_lang": "zh",
-        "text_split_method": "cut0", "batch_size": 1, "streaming_mode": False},
-        timeout=600)
-    r.raise_for_status()
-    data, sr = sf.read(io.BytesIO(r.content))
-    wavs.append(data)
-    wavs.append(np.zeros(int(sr * 0.35)))
-    print(i + 1, "/", len(lines), line[:16], flush=True)
-full = np.concatenate(wavs)
-out = WORK + "/ep01_v3_full.wav"
-sf.write(out, full, sr)
-print("SYNTH DONE", out, "seconds:", len(full) / sr, flush=True)
-srv.terminate()
+from pydub import AudioSegment
+lines = [l.strip() for l in open(os.path.join(work, "lines.txt"), encoding="utf-8") if l.strip()]
+out = AudioSegment.empty()
+gap = AudioSegment.silent(duration=350)
+for i, text in enumerate(lines):
+    r = requests.post(base + "/tts", json={
+        "text": text, "text_lang": "zh",
+        "ref_audio_path": ref, "prompt_text": reftxt, "prompt_lang": "zh",
+        "text_split_method": "cut0", "media_type": "wav", "streaming_mode": False,
+    }, timeout=600)
+    if r.status_code != 200:
+        print("TTS FAIL", i, r.status_code, r.text[:200]); sys.exit(1)
+    p = os.path.join(work, f"line_{i:02d}.wav")
+    open(p, "wb").write(r.content)
+    out += AudioSegment.from_wav(p) + gap
+    print(f"line {i + 1}/{len(lines)} ok", flush=True)
+final = os.path.join(work, "ep01_v3_full.wav")
+out.export(final, format="wav")
+print("SYNTH DONE", final, round(len(out) / 1000.0, 1), "seconds")
