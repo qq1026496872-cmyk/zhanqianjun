@@ -31,4 +31,6 @@ print('weights:', os.listdir('weights'))
 PY
 curl -sL -o lines.txt https://raw.githubusercontent.com/qq1026496872-cmyk/zhanqianjun/main/colab/ep01_lines.txt
 ls -la weights/ lines.txt
-echo READY_TO_SYNTH
+curl -sL -o synth_gsv.py https://raw.githubusercontent.com/qq1026496872-cmyk/zhanqianjun/main/colab/synth_gsv.py
+python3 synth_gsv.py $WORK
+echo ALL_DONE
