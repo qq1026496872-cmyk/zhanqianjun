@@ -1,0 +1,93 @@
+{
+ "title": "亚马逊一口气订下28次火箭发射：买的却是一枚还没飞过的火箭",
+ "blocks": [
+  {
+   "kind": "text",
+   "text": "大家好，我是世界观察员小颜。12月10日，商业航天圈有个大新闻。据亚马逊官方新闻室与 Relativity Space 新闻稿：亚马逊旗下卫星互联网项目 Amazon Leo，与火箭公司 Relativity Space 签署扩大版协议，Relativity 的 Terran R 火箭将提供70次以上发射，其中28次已确定订购，计划从2028年开始，用于部署当前及未来几代 Leo 卫星。亚马逊没有披露协议金额，仅称其为重大的数十亿美元级承诺（据CNBC引述）。"
+  },
+  {
+   "kind": "image",
+   "file": "kuiper1.jpg"
+  },
+  {
+   "kind": "text",
+   "text": "图：亚马逊 Kuiper（现 Amazon Leo）卫星由联合发射联盟 Atlas V 火箭从卡纳维拉尔角发射升空。图片：美国太空军（U.S. Space Force）摄影 Gwendolyn Kurzen，许可：公有领域，来自Wikimedia Commons"
+  },
+  {
+   "kind": "text",
+   "text": "背景：为什么亚马逊要“买这么多票”？"
+  },
+  {
+   "kind": "text",
+   "text": "Leo 是亚马逊的低轨卫星宽带星座，Leo Gen 2 计划把星座扩大到7000多颗更大、更强的卫星，还要做直连手机的服务。卫星要上天就得有火箭，“运力”成了稀缺资源。亚马逊说，这次协议是在2024年合作基础上的扩大，加上这单，它手里已有200多次发射合同，并强调靠多家发射商分散单一火箭延误的风险。"
+  },
+  {
+   "kind": "image",
+   "file": "kuiper_chart.jpg"
+  },
+  {
+   "kind": "text",
+   "text": "图：制图：世界观察员小颜；数据：Amazon官方新闻、Relativity Space新闻稿、Spaceflight Now（2026-12-10/11）"
+  },
+  {
+   "kind": "text",
+   "text": "看好的理由"
+  },
+  {
+   "kind": "text",
+   "text": "第一，运力有保障。多家供应商并行，不把鸡蛋放在一个篮子里。"
+  },
+  {
+   "kind": "text",
+   "text": "第二，可复用火箭降成本。Terran R 是可复用重型火箭，Relativity 称其客户订单积压已超过70亿美元（据 Ars Technica 转述）。"
+  },
+  {
+   "kind": "text",
+   "text": "第三，公司扩产。Relativity 同时宣布在佛罗里达扩建第二个发射台、工厂和测试场，以提高发射频次。"
+  },
+  {
+   "kind": "text",
+   "text": "需要冷静的地方"
+  },
+  {
+   "kind": "text",
+   "text": "第一，火箭还没飞过。Spaceflight Now 指出，Terran R 尚未首飞，并且首飞已从原定的2026年推迟到2027年。"
+  },
+  {
+   "kind": "text",
+   "text": "第二，“28”和“70”不是一回事。28次是确定订购，70次是可供选择的上限，别把“可用”听成“已买”。"
+  },
+  {
+   "kind": "text",
+   "text": "第三，价格不透明。金额未披露，外界很难判断性价比。"
+  },
+  {
+   "kind": "text",
+   "text": "跟我们有什么关系？"
+  },
+  {
+   "kind": "text",
+   "text": "卫星互联网的竞争，最终会落到普通人的网络体验上：偏远山区、海上、航班上能不能稳定上网，价格会不会下来。但对国内读者来说，近期更多是“看热闹”，因为这些服务能否进入某地市场，还要看当地的监管和政策。小颜只讲技术和商业，不做延伸判断。"
+  },
+  {
+   "kind": "text",
+   "text": "小颜的看法"
+  },
+  {
+   "kind": "text",
+   "text": "我觉得亚马逊这步棋，核心是“买保险”：火箭有风险，多下几份订单心里踏实。但“千里之行，始于足下”，Terran R 连首飞都还没完成，就像球队还没上场，先订了几十场的球票。我的态度是：欣赏它的魄力，也保留一份“看首飞再说”的耐心。商业航天从来不是靠发布会赢的，是靠一次次成功发射赢的。"
+  },
+  {
+   "kind": "text",
+   "text": "你更相信A：多家发射商分散风险，亚马逊稳了；还是B：火箭没飞就下大单，风险不小？评论区说说。"
+  },
+  {
+   "kind": "text",
+   "text": "以上仅为对公开新闻的梳理，不构成投资建议。"
+  },
+  {
+   "kind": "text",
+   "text": "信息来源：Amazon官方新闻《Amazon Leo adds Relativity Space to its launch lineup with 70+ Terran R launches》（2026-12-10）；Relativity Space新闻稿（2026-12-10）；CNBC（2026-12-10）；Spaceflight Now（2026-12-11）；Ars Technica（2026-12-10）；图片：Wikimedia Commons；制图：世界观察员小颜。"
+  }
+ ]
+}
