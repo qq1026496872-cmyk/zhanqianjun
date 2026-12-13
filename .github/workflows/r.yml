@@ -6,36 +6,7 @@ on:
   push:
     branches: [s2e01-cstab]
 jobs:
-  r:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        job: ["0 234", "234 469", "469 703", "703 937", "937 1172", "1172 1406", "1406 1640", "1640 1875", "1875 2109", "2109 2344", "2344 2578", "2578 2812", "2812 3047", "3047 3281", "3281 3515", "3515 3750", "3750 3984", "3984 4218", "4218 4453", "4453 4687"]
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: s2e01-cstab }
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: |
-          pip install -q numpy==2.2.6 opencv-python-headless==5.1.0.95 pillow==13.0.0
-          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
-          export POV_FONTS=$PWD/fonts/ POV_UP=$PWD/up2
-          mkdir -p out; set -- ${{ matrix.job }}
-          cd render
-          m=$(( ($1 + $2) / 2 ))
-          ( python pov.py seq $1 $m /tmp/fr > /tmp/log1.txt 2>&1; echo $? > /tmp/rc1 ) &
-          ( python pov.py seq $m $2 /tmp/fr > /tmp/log2.txt 2>&1; echo $? > /tmp/rc2 ) &
-          wait
-          tail -n 3 /tmp/log1.txt; tail -n 3 /tmp/log2.txt
-          test "$(cat /tmp/rc1)" = 0 && test "$(cat /tmp/rc2)" = 0
-          test $(ls /tmp/fr | wc -l) = $(( $2 - $1 ))
-          ffmpeg -loglevel error -framerate 30 -start_number $1 -i /tmp/fr/%05d.png -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -g 30 -x264-params keyint=30:min-keyint=30 ../out/seg_$(printf %05d $1).mp4
-          ls -la ../out
-      - uses: actions/upload-artifact@v4
-        with: { name: "seg-${{ strategy.job-index }}", path: out/ }
   mux:
-    needs: r
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -44,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: s2e01-cstab, sparse-checkout: render/motion_check.py }
       - uses: actions/download-artifact@v4
-        with: { pattern: seg-*, merge-multiple: true, path: segs }
+        with: { pattern: seg-*, merge-multiple: true, path: segs, run-id: 49120599246, github-token: '${{ github.token }}' }
       - run: |
           set -e
           sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
@@ -55,12 +26,14 @@ jobs:
           ffmpeg -v error -f concat -safe 0 -i list.txt -c copy v.mp4
           N=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 v.mp4); echo frames=$N; test "$N" = 4687
           O=lishi3d_s2e01_tang_changan_C2_stable.mp4
-          ffmpeg -v error -i v.mp4 -i narr.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -shortest -movflags +faststart $O
+          ffmpeg -v error -i v.mp4 -i narr.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart $O
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of compact=p=0 $O
           sed -i "s#/workspace/work/deliver/c.mp4#$PWD/$O#; s#/tmp/flow.npy#$PWD/flow.npy#" render/motion_check.py
           python render/motion_check.py
           md5sum $O | tee md5.txt
-          gh release create s2e01-changan-c2 --repo $GITHUB_REPOSITORY --target main --latest=false \
-            --title "S2E01 唐长安 C版成片 · 防抖修复版" --notes "去掉 1–4 Hz 高频手持抖动（只留 0.2–0.45 Hz 缓慢漂移），开场步行晃动减半，夜景火光闪烁减弱。其余与 s2e01-changan-c 相同。MD5: $(cut -d' ' -f1 md5.txt)" \
-            $O flow.npy
+          N2=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $O); echo outframes=$N2; test "$N2" = 4687
+          gh release delete-asset s2e01-changan-c2 $O --repo $GITHUB_REPOSITORY -y; gh release delete-asset s2e01-changan-c2 flow.npy --repo $GITHUB_REPOSITORY -y
+          gh release edit s2e01-changan-c2 --repo $GITHUB_REPOSITORY --latest=false \
+             --title "S2E01 唐长安 C版成片 · 防抖修复版" --notes "去掉 1–4 Hz 高频手持抖动（只留 0.2–0.45 Hz 缓慢漂移），开场步行晃动减半，夜景火光闪烁减弱。其余与 s2e01-changan-c 相同。MD5: $(cut -d' ' -f1 md5.txt)" 
+          gh release upload s2e01-changan-c2 --repo $GITHUB_REPOSITORY $O flow.npy
           sleep 5; curl -sfL -o back.mp4 $B/s2e01-changan-c2/$O; md5sum back.mp4
