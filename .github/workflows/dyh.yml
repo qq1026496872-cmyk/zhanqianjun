@@ -1,0 +1,60 @@
+name: s2e02-dyh
+permissions:
+  contents: write
+  actions: read
+on:
+  push:
+    branches: [s2e02-dyh]
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ["0 215", "215 430", "430 645", "645 859", "859 1074", "1074 1289", "1289 1504", "1504 1719", "1719 1934", "1934 2148", "2148 2363", "2363 2578", "2578 2793", "2793 3008", "3008 3223", "3223 3438", "3438 3652", "3652 3867", "3867 4082", "4082 4297"]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: s2e02-dyh, sparse-checkout: "dyh\nfonts" }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          pip install -q numpy==2.2.6 opencv-python-headless==5.1.0.95 pillow==13.0.0
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
+          export POV_FONTS=$PWD/fonts/ POV_UP=$PWD/dyh/up
+          mkdir -p out; set -- ${{ matrix.job }}
+          cd dyh
+          m=$(( ($1 + $2) / 2 ))
+          ( python pov.py seq $1 $m /tmp/fr > /tmp/log1.txt 2>&1; echo $? > /tmp/rc1 ) &
+          ( python pov.py seq $m $2 /tmp/fr > /tmp/log2.txt 2>&1; echo $? > /tmp/rc2 ) &
+          wait
+          tail -n 3 /tmp/log1.txt; tail -n 3 /tmp/log2.txt
+          test "$(cat /tmp/rc1)" = 0 && test "$(cat /tmp/rc2)" = 0
+          test $(ls /tmp/fr | wc -l) = $(( $2 - $1 ))
+          ffmpeg -loglevel error -framerate 30 -start_number $1 -i /tmp/fr/%05d.png -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -g 30 -x264-params keyint=30:min-keyint=30 ../out/seg_$(printf %05d $1).mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: "seg-${{ strategy.job-index }}", path: out/ }
+  mux:
+    needs: r
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      B: https://github.com/qq1026496872-cmyk/zhanqianjun/releases/download
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: s2e02-dyh, sparse-checkout: dyh/narration.wav }
+      - uses: actions/download-artifact@v4
+        with: { pattern: seg-*, merge-multiple: true, path: segs }
+      - run: |
+          set -e
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
+          test $(ls segs/seg_*.mp4 | wc -l) = 20
+          for f in $(ls segs/seg_*.mp4 | sort); do echo "file '$PWD/$f'"; done > list.txt
+          ffmpeg -v error -f concat -safe 0 -i list.txt -c copy v.mp4
+          O=lishi3d_s2e02_dayunhe_C.mp4
+          ffmpeg -v error -i v.mp4 -i dyh/narration.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart $O
+          N2=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $O); echo outframes=$N2; test "$N2" = 4297
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of compact=p=0 $O
+          md5sum $O | tee md5.txt
+          gh release create s2e02-dayunhe-c --repo $GITHUB_REPOSITORY --target main --latest=false \
+            --title "S2E02 大运河 C版成片（第一人称穿越）" --notes "C 穿越视角整片，旁白为定版 narration.wav。镜头：缓慢推进 + 低频漂移，无高频抖动，8 帧溶解转场。MD5: $(cut -d' ' -f1 md5.txt)" $O
+          sleep 5; curl -sfL -o back.mp4 $B/s2e02-dayunhe-c/$O; md5sum back.mp4
