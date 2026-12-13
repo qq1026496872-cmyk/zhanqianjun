@@ -44,7 +44,15 @@ def run(todo, seeds, k0):
     for e in todo:
         for j, seed in enumerate(seeds):
             k = k0 + j; f = f"{RAW}/{key(e)}_{k}.wav"
-            t0 = time.time(); a, sr = gen(e["text"], seed); sf.write(f, a, sr)
+            t0 = time.time()
+            a = None
+            for tv in (e["text"], e["text"].rstrip("，；：。") + "。", e["text"].replace("多", "多一点").rstrip("，") + "。"):
+                try:
+                    a, sr = gen(tv, seed); break
+                except Exception:
+                    import traceback; print("ERR", key(e), repr(tv), traceback.format_exc().replace("\n", " | "), flush=True)
+            if a is None: continue
+            sf.write(f, a, sr)
             cache[f"{key(e)}_{k}"] = dict(seed=seed, **score(e, f))
             print("GEN", key(e), k, seed, cache[f"{key(e)}_{k}"], round(time.time() - t0, 1), flush=True)
 def best(e):
