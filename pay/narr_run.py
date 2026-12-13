@@ -37,7 +37,9 @@ def score(e, f):
     dur = len(a) / sr; cps = len(N(e['text'])) / max(dur, 0.1)
     sc = smt.ratio() - 0.15 * extra - (0.2 if cps > 7.5 or cps < 2.6 else 0)
     return dict(asr=h, score=round(sc, 3), dur=round(dur, 2))
-segs = json.load(open(C["pay"] + "/plan.json"))["segs"]; _a,_b = map(int, os.environ.get("SHARD","0/1").split("/")); segs = segs[_a::_b]
+segs = json.load(open(C["pay"] + "/plan.json"))["segs"]; _a,_b = map(int, os.environ.get("SHARD","0/1").split("/")); _only = json.load(open(C["pay"] + "/only.json")) if os.path.exists(C["pay"] + "/only.json") else None
+if _only: segs = [e for e in segs if f"{e['p']}_{e['s']}" in _only["keys"]]
+segs = segs[_a::_b]
 key = lambda e: f"{e['p']}_{e['s']}"
 cache = {}; rounds = []
 def run(todo, seeds, k0):
@@ -59,10 +61,10 @@ def best(e):
     c = [(v['score'], int(ck.rsplit('_', 1)[1]), v) for ck, v in cache.items() if ck.rsplit('_', 1)[0] == key(e)]
     c.sort(key=lambda x: -x[0]); return c[0]
 T0 = time.time()
-run(segs, [42, 7], 0)
+run(segs, _only["seeds"] if _only else [42, 7], 0)
 low = [e for e in segs if best(e)[0] < 0.9]; rounds.append(dict(round=0, low=[key(e) for e in low], t=round(time.time() - T0)))
 print("ROUND0 low", len(low), [key(e) for e in low], flush=True)
-for r, seed in enumerate([123, 2024, 99], 1):          # at most 3 retries per weak seg
+for r, seed in enumerate([] if _only else [123, 2024, 99], 1):          # at most 3 retries per weak seg
     if not low: break
     run(low, [seed], 1 + r)
     low = [e for e in low if best(e)[0] < 0.9]; rounds.append(dict(round=r, seed=seed, low=[key(e) for e in low]))
