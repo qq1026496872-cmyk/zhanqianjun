@@ -38,7 +38,7 @@ def vis(f, t_on, t_off=None, fade=4):
     return max(0.0, a)
 
 # ---------------------------------------------------------------- plate / camera
-ARM_DIFF_ONLY = {'k5'}
+ARM_DIFF_ONLY = {'k5', 'm'}
 
 class Plate:
     """底图拆两层：场景层（手臂区域修补掉，做深度视差推拉）+ 手臂层（跟着镜头走，只做手持晃动）"""
