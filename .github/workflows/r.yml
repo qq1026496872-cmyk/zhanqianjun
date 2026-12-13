@@ -1,0 +1,33 @@
+name: s2e01-cfull
+on:
+  push:
+    branches: [s2e01-cfull]
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ["0 234", "234 469", "469 703", "703 937", "937 1172", "1172 1406", "1406 1640", "1640 1875", "1875 2109", "2109 2344", "2344 2578", "2578 2812", "2812 3047", "3047 3281", "3281 3515", "3515 3750", "3750 3984", "3984 4218", "4218 4453", "4453 4687"]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: s2e01-cfull }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          pip install -q numpy==2.2.6 opencv-python-headless==5.1.0.95 pillow==13.0.0
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
+          export POV_FONTS=$PWD/fonts/ POV_UP=$PWD/up2
+          mkdir -p out; set -- ${{ matrix.job }}
+          cd render
+          m=$(( ($1 + $2) / 2 ))
+          ( python pov.py seq $1 $m /tmp/fr > /tmp/log1.txt 2>&1; echo $? > /tmp/rc1 ) &
+          ( python pov.py seq $m $2 /tmp/fr > /tmp/log2.txt 2>&1; echo $? > /tmp/rc2 ) &
+          wait
+          tail -n 3 /tmp/log1.txt; tail -n 3 /tmp/log2.txt
+          test "$(cat /tmp/rc1)" = 0 && test "$(cat /tmp/rc2)" = 0
+          test $(ls /tmp/fr | wc -l) = $(( $2 - $1 ))
+          ffmpeg -loglevel error -framerate 30 -start_number $1 -i /tmp/fr/%05d.png -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -g 30 -x264-params keyint=30:min-keyint=30 ../out/seg_$(printf %05d $1).mp4
+          ls -la ../out
+      - uses: actions/upload-artifact@v4
+        with: { name: "seg-${{ strategy.job-index }}", path: out/ }
