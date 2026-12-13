@@ -49,11 +49,25 @@ jobs:
         with: { python-version: '3.10' }
       - uses: actions/download-artifact@v4
         with: { pattern: tts-*, merge-multiple: true, path: out }
+      - uses: actions/download-artifact@v4
+        if: ${{ hashFiles('pay/only.json') != '' }}
+        with: { pattern: tts-*, merge-multiple: true, path: old, run-id: 49134714613, github-token: "${{ github.token }}" }
       - run: |
           set -e
           sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
           pip install -q faster-whisper==1.2.1 soundfile numpy librosa
-          python -c "import json,glob;r=[x for f in sorted(glob.glob('out/qc_*.json')) for x in json.load(open(f))];print(len(r));json.dump(r,open('out/qc.json','w'),ensure_ascii=False,indent=1);print([(x['key'],x['score'],x['asr']) for x in r if x['score']<0.9])"
+          python - <<'PY'
+          import json,glob,os,shutil
+          new=[x for f in sorted(glob.glob('out/qc_*.json')) for x in json.load(open(f))]
+          if os.path.isdir('old'):
+              nk={x['key'] for x in new}; old=[x for f in sorted(glob.glob('old/qc_*.json')) for x in json.load(open(f))]
+              keep=[x for x in old if x['key'] not in nk and x['key']!='7_4']
+              for x in keep:
+                  fn=f"{x['key']}_{x['pick']}.wav"; shutil.copy('old/raw/'+fn,'out/raw/'+fn)
+              new=keep+new
+          print(len(new)); json.dump(new,open('out/qc.json','w'),ensure_ascii=False,indent=1)
+          print([(x['key'],x['score'],x['asr']) for x in new if x['score']<0.9])
+          PY
           cd pay && OUT_ROOT=$GITHUB_WORKSPACE/res RAW=$GITHUB_WORKSPACE/out/raw QC=$GITHUB_WORKSPACE/out/qc.json WDEV=cpu python assemble.py
           cd $GITHUB_WORKSPACE && cp out/qc.json res/ && md5sum res/audio/narration.wav
           git config user.name hark; git config user.email hark@users.noreply.github.com
