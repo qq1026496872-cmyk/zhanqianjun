@@ -1,0 +1,72 @@
+name: deliver-s2
+on:
+  push:
+    branches: [deliver-s2]
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  B: https://github.com/qq1026496872-cmyk/zhanqianjun/releases/download
+jobs:
+  changan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: seg-*
+          merge-multiple: true
+          path: segs
+          run-id: 49107722611
+          github-token: ${{ github.token }}
+      - run: |
+          set -e
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
+          ls -la segs; test $(ls segs/seg_*.mp4 | wc -l) = 20
+          for f in $(ls segs/seg_*.mp4 | sort); do echo "file '$PWD/$f'"; done > list.txt
+          curl -sfL -o narr.wav $B/s2e01-changan/s2e01_narration.wav
+          curl -sfL -o s2e01_subtitles.srt $B/s2e01-changan/s2e01_subtitles.srt
+          curl -sfL -o s2e01_final_script.txt $B/s2e01-changan/s2e01_final_script.txt
+          ffmpeg -v error -f concat -safe 0 -i list.txt -c copy v.mp4
+          N=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 v.mp4); echo frames=$N; test "$N" = 4687
+          O=lishi3d_s2e01_tang_changan_C.mp4
+          ffmpeg -v error -i v.mp4 -i narr.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -shortest -movflags +faststart $O
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of compact=p=0 $O
+          mkdir chk; for t in 0 0.033 0.5 3 30 60 90 120 155; do ffmpeg -v error -ss $t -i $O -frames:v 1 -vf scale=360:640 chk/t$t.jpg; done
+          (cd chk && zip -q ../s2e01_C_check_frames.zip *.jpg)
+          md5sum $O | tee md5.txt
+          gh release create s2e01-changan-c --repo $GITHUB_REPOSITORY --target main --latest=false \
+            --title "S2E01 唐长安 C版成片（穿越视角）" --notes "C 穿越视角整片，第0帧从0.5秒清晰画面开场（无闪白）。1080×1920 30fps，4687 帧，旁白沿用 s2e01_narration.wav。MD5: $(cut -d' ' -f1 md5.txt)" \
+            $O s2e01_subtitles.srt s2e01_final_script.txt s2e01_C_check_frames.zip
+          sleep 5; curl -sfL -o back.mp4 $B/s2e01-changan-c/$O; md5sum back.mp4
+  longcut:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set -e
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
+          curl -sfL -o rough_v2.mp4 $B/longcut-qin-rough-v2/rough_v2.mp4
+          curl -sfL -o ep08.mp4 $B/ep08-video/qin_mie_liuguo_ep08_tongyi_v2.mp4
+          E="-c:v libx264 -preset medium -crf 18 -profile:v high -level 4.0 -pix_fmt yuv420p -r 30 -g 60 -keyint_min 60 -sc_threshold 0 -video_track_timescale 15360 -c:a aac -b:a 160k -ar 48000 -ac 2"
+          ffmpeg -v error -i ep08.mp4 -t 11.0 $E cold.mp4
+          ffmpeg -v error -ss 11.0 -i ep08.mp4 $E fin.mp4
+          printf "file cold.mp4\nfile rough_v2.mp4\nfile fin.mp4\n" > list.txt
+          O=longcut_qin_final.mp4
+          ffmpeg -v error -f concat -safe 0 -i list.txt -c copy -movflags +faststart $O
+          for f in cold.mp4 rough_v2.mp4 fin.mp4 $O; do echo "$f $(ffprobe -v error -show_entries format=duration -of csv=p=0 $f)"; done
+          md5sum $O | tee md5.txt
+          echo "$CHAPTERS" > douyin_chapters_final.txt
+          gh release create longcut-qin-final --repo $GITHUB_REPOSITORY --target main --latest=false \
+            --title "一口气看完秦灭六国 · 终版（含终章）" --notes "冷开场11s（取自第8集开头）+ rough_v2 + 终章「秦先修的是规矩」。MD5: $(cut -d' ' -f1 md5.txt)" \
+            $O douyin_chapters_final.txt
+          sleep 5; curl -sfL -o back.mp4 $B/longcut-qin-final/$O; md5sum back.mp4
+        env:
+          CHAPTERS: |
+            00:00 灭国顺序是一盘棋
+            00:23 灭韩是拔门栓
+            03:21 赵国的墙是自己拆的
+            05:21 掏空的枢纽，一推就倒
+            07:29 楚国大，却攥不成拳
+            10:13 刺秦让燕国提前出局
+            12:36 齐国不是打输，是等输
+            15:48 秦先修的是规矩
