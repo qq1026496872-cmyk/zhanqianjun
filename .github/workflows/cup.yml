@@ -1,0 +1,23 @@
+name: s2e01-cup3
+on:
+  push:
+    branches: [s2e01-cup3]
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { k: [k1, k2, k2c, k3, k3c, k5, k5c, k6, k6c, k7, k7c, k8, k8c, k9, k9c, k10, k10c, k11, k11c] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: s2e01-cup3 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: |
+          pip install -q torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q spandrel 'transformers<4.50' pillow 'numpy<2'
+          curl -sSfL -o RealESRGAN_x4plus.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
+          mkdir out
+          python up.py ${{ matrix.k }}.png out/${{ matrix.k }}_up.png out/${{ matrix.k }}_depth.png
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.k }}", path: out/ }
