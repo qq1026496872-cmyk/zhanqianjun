@@ -18,7 +18,7 @@ def dep(img):
 def up(img):
     u = cv2.resize(img, (UW, UH), interpolation=cv2.INTER_LANCZOS4)
     b = cv2.GaussianBlur(u, (0, 0), 1.6); return cv2.addWeighted(u, 1.35, b, -0.35, 0)
-names = sys.argv[1:] or [f[4:-4] for f in sorted(os.listdir(K)) if f.startswith('zh_')]
+names = sys.argv[1:] or [f[3:-4] for f in sorted(os.listdir(K)) if f.startswith('zh_')]
 for n in names:
     o = cv2.imread(K + 'zh_%s.png' % n)
     d = dep(o)
