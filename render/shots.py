@@ -177,11 +177,11 @@ def shot_open(f):
     tc = t + 0.5                      # 第 0 帧 = 旧预览 0.5 s 处的清晰画面（去掉穿越闪白），推进不停
     pl = plate('k1')
     k = 0.043 + 0.957 * (1 - (1 - min(1.0, t / 3.6)) ** 2)   # 第 0 帧 = 旧预览 0.5 s 的构图；推进从第 0 帧起就最快、3.6 s 后收住
-    bob = 7 * math.sin(2 * math.pi * 1.9 * tc) * (1 - ease((tc - 3.4) / 1.0))
+    bob = 3 * math.sin(2 * math.pi * 0.9 * tc) * (1 - ease((tc - 3.4) / 1.0))
     sx, sy = shake(tc, 5, 1)
     cam = dict(z=1.0 + 0.24 * k + 0.012 * tc, a=0.05 + 0.40 * k, cx=400, cy=690,
-               sx=24 * k, sy=-10 * k, ox=sx, oy=sy + bob, rot=0.5 * math.sin(tc * 1.7),
-               arm_dx=0.6 * sx + 10 * k, arm_dy=0.8 * bob + 6 * k, arm_rot=0.6 * math.sin(tc * 1.9), arm_s=1.0 + 0.02 * k)
+               sx=24 * k, sy=-10 * k, ox=sx, oy=sy + bob, rot=0.25 * math.sin(tc * 0.9),
+               arm_dx=0.6 * sx + 10 * k, arm_dy=0.8 * bob + 6 * k, arm_rot=0.3 * math.sin(tc * 0.9), arm_s=1.0 + 0.02 * k)
     img, dep = pl.warp(cam)
     sun = pl.fwd(512, 548, 0.0)
     img = P.mist(img, dep, f, amt=0.14)
@@ -647,7 +647,7 @@ def shot_night(f):
     cam['arm_dy'] -= 26 * push; cam['arm_s'] = 1.0 + 0.03 * push
     img, dep = pl.warp(cam)
     torch = pl.fwd(512, 470, 0.0)
-    fl = 1 + 0.08 * math.sin(t * 23) + 0.05 * math.sin(t * 37)
+    fl = 1 + 0.03 * math.sin(t * 5) + 0.02 * math.sin(t * 8)
     img = P.rays(img, torch, amt=0.22 * fl, thr=0.80)
     img = P.dust(img, f, 101, n=60, light=torch, zoom=cam['z'], col=(1.0, 0.6, 0.3), strength=0.8)
     img = P.grade(img, exp=-0.05, warm=0.0, contrast=1.08, vign=0.45, f=f)

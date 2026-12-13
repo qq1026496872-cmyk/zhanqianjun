@@ -139,10 +139,11 @@ def ease(x):
     x = min(1, max(0, x)); return x * x * (3 - 2 * x)
 
 def shake(t, amp=5.0, seed=0):
-    """手持感：两组正弦 + 低频漂移（确定性）"""
+    """手持感（稳定版 2026-12-13）：只保留 0.2–0.45 Hz 的缓慢呼吸式漂移，去掉 1–4 Hz 高频抖动"""
     s = seed * 1.7
-    return (amp * (0.6 * math.sin(2 * math.pi * 1.3 * t + s) + 0.4 * math.sin(2 * math.pi * 2.9 * t + 2 * s)),
-            amp * (0.6 * math.sin(2 * math.pi * 1.1 * t + 3 * s) + 0.4 * math.sin(2 * math.pi * 3.7 * t + s)))
+    a = amp * 0.6
+    return (a * (0.7 * math.sin(2 * math.pi * 0.23 * t + s) + 0.3 * math.sin(2 * math.pi * 0.41 * t + 2 * s)),
+            a * (0.7 * math.sin(2 * math.pi * 0.19 * t + 3 * s) + 0.3 * math.sin(2 * math.pi * 0.37 * t + s)))
 
 # ---------------------------------------------------------------- 动效层
 def dust(img, f, seed, n=140, light=(540, 700), drift=(0.25, -0.35), zoom=1.0, col=(1.0, 0.92, 0.75), strength=1.0):
