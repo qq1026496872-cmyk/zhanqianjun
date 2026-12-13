@@ -1,0 +1,60 @@
+name: s2e03-gsv
+permissions:
+  contents: write
+  actions: read
+on:
+  workflow_dispatch:
+    inputs:
+      k: { description: "k", required: true, type: string }
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - name: k
+        run: |
+          K=$(jq -r .inputs.k "$GITHUB_EVENT_PATH"); echo "::add-mask::$K"; printf %s "$K" > $RUNNER_TEMP/k
+      - uses: actions/checkout@v4
+        with: { ref: s2e03-gsv }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.10' }
+      - run: sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
+      - run: bash pay/setup.sh $RUNNER_TEMP/k; rm -f $RUNNER_TEMP/k
+      - name: synth
+        run: |
+          set -o pipefail
+          W=$HOME/w
+          python -c "import json;json.dump(dict(out='$GITHUB_WORKSPACE/out',pay='$GITHUB_WORKSPACE/pay',sov='$W/narr2_e12_s324.pth',gpt='$W/narr2-e20.ckpt',ref='$W/ref2.wav'),open('$W/inf.json','w'))"
+          cd $W/gsv && version=v2Pro INF_JSON=$W/inf.json SHARD=${{ matrix.shard }}/20 python $GITHUB_WORKSPACE/pay/narr_run.py 2>&1 | grep -E "^(GEN|ROUND|QCDONE)|Error|error|Traceback" || true
+          test -f $GITHUB_WORKSPACE/out/qc.json
+          cd $GITHUB_WORKSPACE/out && mv qc.json qc_${{ matrix.shard }}.json && rm -f qc_cache.json qc_rounds.json
+          python - <<'PY'
+          import json,os
+          q=json.load(open([f for f in os.listdir('.') if f.startswith('qc_')][0])); keep={f"{r['key']}_{r['pick']}.wav" for r in q}
+          for f in os.listdir('raw'):
+              if f not in keep: os.remove('raw/'+f)
+          PY
+      - uses: actions/upload-artifact@v4
+        with: { name: "tts-${{ matrix.shard }}", path: out/ }
+  asm:
+    needs: tts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: s2e03-gsv }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.10' }
+      - uses: actions/download-artifact@v4
+        with: { pattern: tts-*, merge-multiple: true, path: out }
+      - run: |
+          set -e
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
+          pip install -q faster-whisper==1.2.1 soundfile numpy librosa
+          python -c "import json,glob;r=[x for f in sorted(glob.glob('out/qc_*.json')) for x in json.load(open(f))];print(len(r));json.dump(r,open('out/qc.json','w'),ensure_ascii=False,indent=1);print([(x['key'],x['score'],x['asr']) for x in r if x['score']<0.9])"
+          cd pay && OUT_ROOT=$GITHUB_WORKSPACE/res RAW=$GITHUB_WORKSPACE/out/raw QC=$GITHUB_WORKSPACE/out/qc.json WDEV=cpu python assemble.py
+          cd $GITHUB_WORKSPACE && cp out/qc.json res/ && md5sum res/audio/narration.wav
+          git config user.name hark; git config user.email hark@users.noreply.github.com
+          git add res && git commit -qm "s2e03 narration result run ${{ github.run_id }}" && git push origin HEAD:s2e03-gsv
