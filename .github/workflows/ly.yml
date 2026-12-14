@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ["0 228", "228 455", "455 683", "683 910", "910 1138", "1138 1365", "1365 1593", "1593 1820", "1820 2048", "2048 2276", "2276 2503", "2503 2731", "2731 2958", "2958 3186", "3186 3413", "3413 3641", "3641 3868", "3868 4096", "4096 4323", "4323 4551"]
+        job: ["0 229", "229 458", "458 687", "687 917", "917 1146", "1146 1375", "1375 1604", "1604 1833", "1833 2062", "2062 2292", "2292 2521", "2521 2750", "2750 2979", "2979 3208", "3208 3437", "3437 3666", "3666 3896", "3896 4125", "4125 4354", "4354 4583"]
     steps:
       - uses: actions/checkout@v4
         with: { ref: s2e11-ly, sparse-checkout: "cc\nfonts" }
@@ -89,7 +89,7 @@ jobs:
           ffmpeg -v error -f concat -safe 0 -i list.txt -c copy v.mp4
           O=lishi3d_s2e11_luoyang_C.mp4
           ffmpeg -v error -i v.mp4 -i cc/narration.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart $O
-          N2=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $O); echo outframes=$N2; test "$N2" = 4551
+          N2=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $O); echo outframes=$N2; test "$N2" = 4583
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of compact=p=0 $O | tee rep/probe.txt
           # 抖动检测（Farneback 光流，逐镜头）
           python - <<'PY'
@@ -108,7 +108,7 @@ jobs:
           m=np.array(res)*6; sx,sy,ax,ay=m.T
           hp=lambda x,k=11: x-np.convolve(x,np.ones(k)/k,mode='same')
           J=np.hypot(hp(sx),hp(sy)); R=np.hypot(hp(ax-sx),hp(ay-sy))
-          cut=[('open', 0.0), ('a', 9.6), ('b', 14.07), ('c', 24.27), ('d', 36.03), ('e', 43.6), ('k2', 48.47), ('k3', 55.73), ('m2', 68.83), ('g', 77.23), ('h', 89.0), ('j', 103.97), ('n', 123.4), ('k4', 134.43), ('i', 138.83)]
+          cut=[('open', 0.0), ('m2', 18.27), ('a', 24.33), ('b', 33.9), ('c', 39.27), ('k2', 48.93), ('d', 62.87), ('e', 70.67), ('f', 79.4), ('k3', 83.6), ('g', 91.8), ('h', 105.53), ('k4', 117.83), ('i', 144.37)]
           N=len(sx); out=[]; bad=[]
           for i,(s,t0) in enumerate(cut):
               a=int(t0*30)+6; b=(int(cut[i+1][1]*30) if i+1<len(cut) else N)-6
@@ -125,9 +125,9 @@ jobs:
           ffmpeg -v error -pattern_type glob -i 'rep/t*.jpg' -vf tile=9x2 -frames:v 1 -y rep/sheet.jpg && rm rep/t*.jpg
           md5sum $O | tee rep/md5.txt
           if [ -s rep/bad.txt ]; then echo "motion check failed: $(cat rep/bad.txt)"; else
-            gh release create s2e11-luoyang-c --repo $GITHUB_REPOSITORY --target main --latest=false \
+            gh release create s2e11-luoyang-c2 --repo $GITHUB_REPOSITORY --target main --latest=false \
               --title "S2E11 洛阳 C版成片（第一人称穿越）" --notes "C 穿越视角整片，旁白 v1（原速）。开场：角标「公元前770年」+ 洛阳盆地全图俯冲。镜头：慢推拉 + 轻微行走感，逐镜头光流抖动检测通过。MD5: $(cut -d' ' -f1 rep/md5.txt)" $O
-            sleep 5; curl -sfL -o back.mp4 $B/s2e11-luoyang-c/$O; md5sum back.mp4 | tee rep/md5_back.txt
+            sleep 5; curl -sfL -o back.mp4 $B/s2e11-luoyang-c2/$O; md5sum back.mp4 | tee rep/md5_back.txt
           fi
           git config user.name hark; git config user.email hark@users.noreply.github.com
           git fetch -q origin s2e11-ly && git checkout -q -B rp origin/s2e11-ly 2>/dev/null || true
