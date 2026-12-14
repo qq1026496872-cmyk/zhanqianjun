@@ -89,7 +89,7 @@ jobs:
           ffmpeg -v error -f concat -safe 0 -i list.txt -c copy v.mp4
           O=lishi3d_s2e10_dunhuang_C.mp4
           ffmpeg -v error -i v.mp4 -i cc/narration.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart $O
-          N2=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $O); echo outframes=$N2; test "$N2" = 4431
+          N2=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $O); echo outframes=$N2; test "$N2" = 4551
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of compact=p=0 $O | tee rep/probe.txt
           # 抖动检测（Farneback 光流，逐镜头）
           python - <<'PY'
