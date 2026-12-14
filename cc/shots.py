@@ -1,4 +1,4 @@
-# S2E05 长城 C 版整片镜头表（第一人称穿越视角）
+# S2E06 兵马俑 C 版整片镜头表（第一人称穿越视角）
 # 镜头原则（用户 2026-12-13/14）：只留慢而顺的推拉 + 轻微行走感；低频漂移整体平移，手臂层与场景同步；转场 8 帧溶解。
 import math
 import numpy as np, cv2
@@ -109,222 +109,207 @@ def list_chips(h, f, x, y, items, sz=28, head=None, t_head=None):
 
 
 
-# ---------------------------------------------------------------- 长城图（m 底图，768 坐标，示意）
-M = dict(鸭绿江=(744, 532), 山海关=(590, 588), 居庸关=(532, 622), 雁门关=(458, 634), 嘉峪关=(72, 566), 敦煌=(36, 545), 北京=(548, 640))
-MING = [M['鸭绿江'], (725, 488), (680, 468), (640, 490), (612, 540), M['山海关'], (560, 606), M['居庸关'], (505, 604), (470, 596),
-        (415, 600), (385, 640), (340, 628), (310, 612), (285, 660), (245, 705), (190, 650), (130, 605), M['嘉峪关']]
-QIN = [(700, 470), (640, 470), (600, 515), (540, 540), (470, 548), (400, 556), (340, 556), (300, 590), (270, 650), (240, 720)]
-HAN = [(245, 705), (190, 650), (130, 605), M['嘉峪关'], M['敦煌']]
+
 T = P.TL['lines']
-def L(i, k=0): return T[i]['subs'][k]['start'] if k < len(T[i]['subs']) else T[i]['start']
+def L(i, k=0):
+    assert k < len(T[i]['subs']), (i, k)
+    return T[i]['subs'][k]['start']
 
-def globe(h, x, y, r, u, a):
-    if a <= 0: return
-    h.d.ellipse((x - r - 14, y - r - 14, x + r + 14, y + r + 14), fill=(12, 12, 14, int(170 * a)))
-    h.d.ellipse((x - r, y - r, x + r, y + r), outline=MI + (int(150 * a),), width=3)
-    h.d.ellipse((x - r * 0.42, y - r, x + r * 0.42, y + r), outline=MI + (int(60 * a),), width=2)
-    h.d.line((x - r, y, x + r, y), fill=MI + (int(60 * a),), width=2)
-    if u > 0: h.d.arc((x - r, y - r, x + r, y + r), 180, 180 + 360 * u, fill=AMB + (int(255 * a),), width=9)
+# 俑坑俯瞰图上的标注（768 坐标，示意）
+M = dict(一号坑=(384, 600))
 
-def s_open(f):                       # 0 – 9.3  角标两万一千公里 + 长城全图俯冲（关键帧1）
-    t = f / FPS; pl = plate('m'); t1 = L(2) - 0.25
-    c = cam(t, 0.0, t1, 1, z0=1.0, z1=1.12, a0=0.01, a1=0.02, cx=370, cy=600, cx1=355, cy1=610, sway=1.0)
+def s_open(f):                       # 角标 1974年 + 俑坑全图俯冲
+    t = f / FPS; pl = plate('m'); t1 = L(1) - 0.2
+    c = cam(t, 0.0, t1, 1, z0=1.0, z1=1.16, a0=0.02, a1=0.06, cx=384, cy=560, cx1=384, cy1=600, sway=1.0)
     img, dep = pl.warp(c)
-    img = finish(img, f, warm=0.03, vign=0.36)
-    h = hud(f, ('历代长城', 0.0), ('案头 · 北方全图', 1.0), src='2012年国家文物局：历代长城总长21196.18公里 · 线路为示意 · 画面AI生成示意')
-    chip(h, LEFT, 560, '两万一千公里', 1.0, col=AMB, sz=34)
-    bigcard(h, f, [(0.0, '长城不是一堵墙'), (L(1), '历代加起来'), (L(1, 1), '两万一千多公里'), (L(1, 3), '差不多绕地球半圈')])
-    path(h, pl, MING, prog(t, 0.3, 4.2), AMB, 1.0, w=10)
-    path(h, pl, QIN, prog(t, 2.0, 4.6), DAI, vis(f, 2.0), w=7)
-    path(h, pl, HAN, prog(t, 3.6, 4.8), AMB, vis(f, 3.6), w=10)
-    place(h, pl, *M['山海关'], '山海关', vis(f, 1.2), dy=26)
-    place(h, pl, *M['嘉峪关'], '嘉峪关', vis(f, 3.9), dy=30)
-    panel(h, 1032, 1020, '21196 公里', '历代长城总长 · 2012年调查', vis(f, L(1, 1)))
-    a = vis(f, L(1, 3)); globe(h, 560, 1090, 60, 0.529 * prog(t, L(1, 3), L(1, 3) + 1.4), a)
-    if a > 0: h.text((560, 1172), '赤道约 40075 公里', 22, MI, a, anchor='mm', bold=False)
+    img = finish(img, f, warm=0.04, vign=0.34, light=pl.fwd(384, 60, 0.0), dust_n=40, seed=1, zoom=c['z'])
+    h = hud(f, ('1974年', 0.0), ('西安临潼 · 俑坑全景', 1.0), src='一号坑 · 画面AI生成示意')
+    chip(h, LEFT, 560, '1974年', 1.0, col=AMB, sz=34)
+    bigcard(h, f, [(0.0, '兵马俑刚出土时'), (L(0, 1), '是彩色的')])
     P.subtitle(h, f); return img, h
 
-def s_a(f):                          # 战国各修各的
-    t = f / FPS; pl = plate('a'); t0, t1 = L(2) - 0.25, L(4) - 0.2
-    c = cam(t, t0, t1, 2, z0=1.0, z1=1.06, cx=384, cy=640, sway=1.6, walk=1.0)
+_NZ = None
+def flake_mask(u, shape):
+    global _NZ
+    if _NZ is None or _NZ.shape != shape:
+        rng = np.random.default_rng(7)
+        a = cv2.resize(rng.random((shape[0] // 40, shape[1] // 40)).astype(np.float32), (shape[1], shape[0]), interpolation=cv2.INTER_CUBIC)
+        b = cv2.resize(rng.random((shape[0] // 9, shape[1] // 9)).astype(np.float32), (shape[1], shape[0]), interpolation=cv2.INTER_CUBIC)
+        _NZ = np.clip(0.65 * a + 0.35 * b, 0, 1)
+    return np.clip((u * 1.25 - _NZ) / 0.06, 0, 1)[..., None]
+
+def s_k1(f):                         # 彩绘俑特写 → 颜色一片片掉光（关键帧1）
+    t = f / FPS; pl = plate('k1'); pb = plate('k1b'); t0, t1 = L(1) - 0.2, L(3) - 0.3
+    c = cam(t, t0, t1, 2, z0=1.0, z1=1.08, cx=384, cy=560, sway=1.4)
+    u = cosu(t, L(1, 2), L(1, 3) + 2.0)
+    if u > 0:
+        Mk = flake_mask(u, pl.img.shape[:2]); B = pb.img
+        c['paint'] = lambda im: im * (1 - Mk) + B * Mk
     img, dep = pl.warp(c)
-    sun = pl.fwd(700, 150, 0.0)
-    img = P.mist(img, dep, f, amt=0.10, col=(1.0, 0.92, 0.8))
-    img = finish(img, f, warm=0.05, light=sun, dust_n=50, seed=11, zoom=c['z'])
-    h = hud(f, ('战国', 0.0), ('北境 · 夯土墙', 1.0))
-    bigcard(h, f, [(L(2), '不是秦始皇一个人修的'), (L(3), '战国时候'), (L(3, 1), '各国各修各的')], small='一 · 两千年', t_small=t0)
-    list_chips(h, f, LEFT, 1000, [(L(3, 2), '防邻居', MI), (L(3, 2) + 0.9, '防匈奴', ZHU)], sz=30)
+    img = finish(img, f, warm=0.04, light=pl.fwd(384, 80, 0.0), dust_n=50, seed=2, zoom=c['z'])
+    h = hud(f, ('1974年', 0.0), ('一号坑 · 探方', 1.0), src='彩绘遇空气后会快速起翘脱落 · 画面AI生成示意')
+    bigcard(h, f, [(L(1), '紫 · 红 · 绿'), (L(1, 1), '一见空气'), (L(1, 2), '几分钟'), (L(1, 3), '颜色掉光了'), (L(2), '边挖边喷保护液'), (L(2, 2), '留住一部分彩绘')], small='一 · 出土', t_small=t0)
+    list_chips(h, f, LEFT, 1000, [(L(1), '紫', (170, 120, 230)), (L(1) + 0.45, '红', ZHU), (L(1) + 0.9, '绿', GRN)], sz=30)
+    if f >= fr(L(1, 2)):
+        panel(h, 1032, 1000, '几分钟', '彩绘起翘脱落', vis(f, L(1, 2)))
     P.subtitle(h, f); return img, h
 
-def s_b(f):                          # 秦 蒙恬 连成一条
-    t = f / FPS; pl = plate('b'); t0, t1 = L(4) - 0.2, L(5) - 0.2
-    c = cam(t, t0, t1, 3, z0=1.0, z1=1.06, cx=384, cy=620, sway=1.6)
+def s_a(f):                          # 1974 打井
+    t = f / FPS; pl = plate('a'); t0, t1 = L(3) - 0.3, L(5) - 0.3
+    c = cam(t, t0, t1, 3, z0=1.0, z1=1.08, cx=384, cy=760, sway=1.6, walk=0.8)
     img, dep = pl.warp(c)
-    sun = pl.fwd(420, 130, 0.0)
-    img = P.rays(img, sun, amt=0.16, thr=0.85)
-    img = finish(img, f, warm=0.02, light=sun, dust_n=40, seed=12, zoom=c['z'])
-    h = hud(f, ('前214年前后', 0.0), ('北疆 · 秦军营地', 1.0), src='《史记·蒙恬列传》：将三十万众北逐戎狄，筑长城 · 画面AI生成示意')
-    bigcard(h, f, [(L(4), '秦始皇统一之后'), (L(4, 1), '蒙恬 · 三十万人'), (L(4, 2), '北边的墙连成一条')], small='一 · 两千年', t_small=t0)
-    panel(h, 1032, 1000, '30 万', '蒙恬北击匈奴', vis(f, L(4, 1)))
+    img = finish(img, f, warm=0.05, light=pl.fwd(600, 60, 0.0), dust_n=50, seed=3, zoom=c['z'])
+    h = hud(f, ('1974年', 0.0), ('西安临潼 · 西杨村', 1.0))
+    bigcard(h, f, [(L(3), '1974年 · 临潼'), (L(3, 2), '农民打井'), (L(3, 4), '挖出一颗陶土人头'), (L(4), '秦始皇的地下军团')], small='二 · 发现', t_small=t0)
+    chip(h, LEFT, 1000, '杨志发等村民', vis(f, L(3, 3)), col=MI, sz=28)
     P.subtitle(h, f); return img, h
 
-def s_route(f):                      # 汉 推过敦煌 · 北朝隋
-    t = f / FPS; pl = plate('m'); t0, t1 = L(5) - 0.2, L(7) - 0.2
-    c = cam(t, t0, t1, 4, z0=1.12, z1=1.30, a0=0.01, a1=0.01, cx=355, cy=610, cx1=230, cy1=620, sway=1.0)
+def s_k2(f):                         # 一号坑全景军阵（关键帧2）
+    t = f / FPS; pl = plate('k2'); t0, t1 = L(5) - 0.3, L(8) - 0.2
+    c = cam(t, t0, t1, 4, z0=1.0, z1=1.10, a0=0.03, a1=0.10, cx=384, cy=520, sway=1.4, walk=1.0)
     img, dep = pl.warp(c)
-    img = finish(img, f, warm=0.03, vign=0.36)
-    h = hud(f, ('汉 → 隋', 0.0), ('北方全图 · 向西', 1.0), src='线路为示意 · 画面AI生成示意')
-    bigcard(h, f, [(L(5), '汉朝往西推'), (L(5, 1), '推过了敦煌'), (L(6), '北朝、隋朝接着修')], small='一 · 两千年', t_small=t0)
-    path(h, pl, QIN, 1.0, DAI, 0.8, w=4, glow=False)
-    path(h, pl, HAN, prog(t, L(5), L(5, 1) + 0.8), AMB, vis(f, L(5)), w=11)
-    place(h, pl, *M['敦煌'], '敦煌', vis(f, L(5, 1)), dy=28)
-    list_chips(h, f, LEFT, 1080, [(L(6), '北魏 · 北齐 · 北周', MI), (L(6) + 0.8, '隋', MI)], sz=26)
-    P.subtitle(h, f); return img, h
-
-def s_k2(f):                         # 明长城砖墙攀爬（关键帧2）
-    t = f / FPS; pl = plate('k2'); t0, t1 = L(7) - 0.2, L(9) - 0.4
-    c = cam(t, t0, t1, 5, z0=1.0, z1=1.08, cx=384, cy=560, sway=1.6, walk=1.4)
-    img, dep = pl.warp(c)
-    sun = pl.fwd(430, 180, 0.0)
-    img = P.rays(img, sun, amt=0.18, thr=0.84)
-    img = finish(img, f, warm=0.05, light=sun, dust_n=50, seed=13, zoom=c['z'])
-    h = hud(f, ('明', 0.0), ('明长城 · 敌楼下', 1.0))
-    bigcard(h, f, [(L(7), '到了明朝'), (L(7, 1), '又修了两百多年'), (L(7, 2), '东段换成砖石'), (L(7, 3), '今天我们爬的那道'), (L(8, 1), '修了两千多年')], small='一 · 两千年', t_small=t0)
-    panel(h, 1032, 1000, '两千多年', '战国 → 明', vis(f, L(8, 1)))
-    P.subtitle(h, f); return img, h
-
-def s_map2(f):                       # 明长城 鸭绿江→嘉峪关 8851.8
-    t = f / FPS; pl = plate('m'); t0, t1 = L(9) - 0.4, L(10) - 0.2
-    c = cam(t, t0, t1, 6, z0=1.04, z1=1.0, a0=0.01, a1=0.01, cx=384, cy=600, cx1=384, cy1=600, sway=1.0)
-    img, dep = pl.warp(c)
-    img = finish(img, f, warm=0.03, vign=0.36)
-    h = hud(f, ('明', 0.0), ('明长城 · 全线', 1.0), src='明长城8851.8公里（2009年国家文物局）· 线路为示意 · 画面AI生成示意')
-    bigcard(h, f, [(L(9), '东起鸭绿江边'), (L(9, 1), '西到嘉峪关'), (L(9, 2), '八千八百多公里')], small='二 · 明长城', t_small=t0)
-    path(h, pl, MING, prog(t, L(9), L(9, 1) + 1.0), AMB, 1.0, w=11)
-    place(h, pl, *M['鸭绿江'], '鸭绿江', vis(f, L(9)), dx=-14, dy=-30, anchor='rm')
-    place(h, pl, *M['嘉峪关'], '嘉峪关', vis(f, L(9, 1)), dy=30)
-    panel(h, 1032, 1020, '8851.8 公里', '明长城', vis(f, L(9, 2)))
-    P.subtitle(h, f); return img, h
-
-def s_d(f):                          # 城砖 人背牲口驮
-    t = f / FPS; pl = plate('d'); t0, t1 = L(10) - 0.2, L(11) - 0.2
-    c = cam(t, t0, t1, 7, z0=1.0, z1=1.06, cx=384, cy=600, sway=1.6, walk=1.2)
-    img, dep = pl.warp(c)
-    img = P.mist(img, dep, f, amt=0.12)
-    sun = pl.fwd(150, 200, 0.0)
-    img = finish(img, f, warm=0.05, light=sun, dust_n=50, seed=14, zoom=c['z'])
-    h = hud(f, ('明', 0.0), ('山脊 · 修墙工地', 1.0))
-    bigcard(h, f, [(L(10), '东边多是砖石'), (L(10, 1), '一块城砖二三十斤'), (L(10, 2), '人背 · 牲口驮')], small='二 · 明长城', t_small=t0)
-    panel(h, 1032, 1000, '二三十斤', '一块城砖', vis(f, L(10, 1)))
-    P.subtitle(h, f); return img, h
-
-def s_c(f):                          # 甘肃夯土 · 敦煌汉长城芦苇砂石
-    t = f / FPS; pl = plate('c'); t0, t1 = L(11) - 0.2, L(13) - 0.4
-    c = cam(t, t0, t1, 8, z0=1.0, z1=1.07, cx=384, cy=620, sway=1.6)
-    img, dep = pl.warp(c)
-    img = finish(img, f, warm=0.04, light=pl.fwd(600, 100, 0.0), dust_n=40, seed=15, zoom=c['z'], dcol=(1.0, 0.95, 0.85))
-    h = hud(f, ('汉', 0.0), ('敦煌 · 汉长城', 1.0))
-    bigcard(h, f, [(L(11), '到了甘肃'), (L(11, 1), '多是夯土'), (L(12), '敦煌的汉长城'), (L(12, 1), '一层芦苇一层砂石'), (L(12, 2), '站了两千年')], small='二 · 明长城', t_small=t0)
-    list_chips(h, f, LEFT, 1000, [(L(12, 1), '芦苇', GRN), (L(12, 1) + 0.6, '砂石', AMB), (L(12, 1) + 1.2, '芦苇', GRN), (L(12, 1) + 1.8, '砂石', AMB)], sz=26)
-    panel(h, 1032, 1000, '两千年', '汉长城遗存', vis(f, L(12, 2)))
-    P.subtitle(h, f); return img, h
-
-def s_k3(f):                         # 烽火台夜景（关键帧3）+ 暗号
-    t = f / FPS; pl = plate('k3'); t0, t1 = L(13) - 0.4, L(16) - 0.2
-    c = cam(t, t0, t1, 9, z0=1.0, z1=1.08, cx=384, cy=560, sway=1.4)
-    img, dep = pl.warp(c)
-    fire = pl.fwd(300, 560, 0.0)
-    img = finish(img, f, warm=0.04, exp=-0.02, vign=0.40, light=fire, dust_n=60, seed=16, zoom=c['z'], dcol=(1.0, 0.65, 0.35))
-    h = hud(f, ('明', 0.0), ('烽火台 · 夜', 1.0), src='《明会典》成化二年烽炮之制 · 画面AI生成示意')
-    if f < fr(L(15)):
-        bigcard(h, f, [(L(13), '墙只是防线的一部分'), (L(14), '每隔一段一座烽火台'), (L(14, 1), '白天烧烟 · 晚上点火'), (L(14, 3), '一站传一站'), (L(14, 5), '一夜几百里')], small='三 · 防线', t_small=t0)
+    sun = pl.fwd(384, 40, 0.0)
+    img = P.rays(img, sun, amt=0.20, thr=0.84)
+    img = finish(img, f, warm=0.05, light=sun, dust_n=60, seed=4, zoom=c['z'])
+    h = hud(f, ('秦', 0.0), ('一号坑 · 军阵', 1.0), src='八千余件为三坑估算总数 · 画面AI生成示意')
+    bigcard(h, f, [(L(5), '规模有多大？'), (L(6), '三个俑坑'), (L(6, 1), '八千多个陶土士兵'), (L(7), '最大的一号坑'), (L(7, 3), '六千人上下')], small='三 · 规模', t_small=t0)
+    if f < fr(L(7)):
+        panel(h, 1032, 1000, '8000+', '三坑估算 · 陶俑', vis(f, L(6, 1)))
+        list_chips(h, f, LEFT, 1000, [(L(6, 2), '战车 100+', AMB), (L(6, 3), '陶马 600+', AMB)], sz=28)
     else:
-        bigcard(h, f, [(L(15), '明朝的暗号')], small='三 · 防线', t_small=t0)
-        chip(h, LEFT, 1000, '一两百人 → 一烟 · 一炮', vis(f, L(15, 1)), col=AMB, sz=30)
-        chip(h, LEFT, 1080, '上万人 → 五烟 · 五炮', vis(f, L(15, 3)), col=ZHU, sz=30)
+        panel(h, 1032, 1000, '230 米', '一号坑长 · 宽 62 米', vis(f, L(7, 1)))
+        chip(h, LEFT, 1000, '约 6000 人', vis(f, L(7, 3)), col=ZHU, sz=30)
     P.subtitle(h, f); return img, h
 
-def s_e(f):                          # 关隘 + 墙台关兵
-    t = f / FPS; pl = plate('e'); t0, t1 = L(16) - 0.2, L(18) - 0.4
-    c = cam(t, t0, t1, 10, z0=1.0, z1=1.07, cx=384, cy=640, sway=1.6, walk=1.0)
+def s_b(f):                          # 二号坑混编 · 三号坑指挥部
+    t = f / FPS; pl = plate('b'); t0, t1 = L(8) - 0.2, L(9) - 0.2
+    c = cam(t, t0, t1, 5, z0=1.0, z1=1.07, cx=384, cy=560, sway=1.4)
     img, dep = pl.warp(c)
-    sun = pl.fwd(384, 520, 0.0)
-    img = P.rays(img, sun, amt=0.14, thr=0.86)
-    img = finish(img, f, warm=0.05, light=sun, dust_n=40, seed=17, zoom=c['z'])
-    h = hud(f, ('明', 0.0), ('关隘 · 山口', 1.0))
-    if f < fr(L(17)):
-        bigcard(h, f, [(L(16), '重要山口修关隘'), (L(16, 5), '派兵常年守着')], small='三 · 防线', t_small=t0)
-        list_chips(h, f, LEFT, 1000, [(L(16, 1), '山海关', AMB), (L(16, 2), '居庸关', AMB), (L(16, 3), '雁门关', AMB), (L(16, 4), '嘉峪关', AMB)], sz=28)
-    else:
-        bigcard(h, f, [(L(17), '墙 · 台 · 关 · 兵'), (L(17, 2), '才叫防线')], small='三 · 防线', t_small=t0)
-        x = LEFT
-        for i, s in enumerate(['墙', '台', '关', '兵']):
-            x = chip(h, x, 1000, s, vis(f, L(17) + 0.45 * i), col=[AMB, ZHU, DAI, GRN][i], sz=40) + 18
-    P.subtitle(h, f); return img, h
-
-def s_f(f):                          # 大军没挡住
-    t = f / FPS; pl = plate('f'); t0, t1 = L(18) - 0.4, L(21) - 0.2
-    c = cam(t, t0, t1, 11, z0=1.0, z1=1.07, cx=384, cy=600, sway=1.6)
-    img, dep = pl.warp(c)
-    img = P.mist(img, dep, f, amt=0.12, col=(0.95, 0.85, 0.7))
-    img = finish(img, f, warm=0.04, exp=-0.02, light=pl.fwd(600, 200, 0.0), dust_n=70, seed=18, zoom=c['z'])
-    h = hud(f, ('1211—1644', 0.0), ('长城 · 关口', 1.0), src='满清入关吴三桂开山海关为通说 · 画面AI生成示意')
-    bigcard(h, f, [(L(18), '它挡住谁了？'), (L(19, 1), '真正的大军'), (L(19, 2), '基本没挡住')], small='四 · 挡住谁', t_small=t0)
-    list_chips(h, f, LEFT, 1000, [(L(20), '1211 成吉思汗南下 · 金界壕', MI), (L(20, 3), '1449 / 1550 蒙古破关 · 兵临北京', ZHU), (L(20, 5), '1644 吴三桂开山海关', AMB)], sz=26)
-    P.subtitle(h, f); return img, h
-
-def s_g(f):                          # 小股骑兵 进不来出不去
-    t = f / FPS; pl = plate('g'); t0, t1 = L(21) - 0.2, L(23) - 0.4
-    c = cam(t, t0, t1, 12, z0=1.0, z1=1.06, cx=384, cy=600, sway=1.6)
-    img, dep = pl.warp(c)
-    sun = pl.fwd(300, 150, 0.0)
-    img = P.rays(img, sun, amt=0.12, thr=0.87)
-    img = finish(img, f, warm=0.05, light=sun, dust_n=40, seed=19, zoom=c['z'])
-    h = hud(f, ('明', 0.0), ('城头 · 边境农田', 1.0))
-    bigcard(h, f, [(L(21), '小股骑兵 抢一票就跑'), (L(21, 1), '进不来 · 出不去'), (L(22), '护农田和商路'), (L(22, 1), '防的是天天骚扰'), (L(22, 2), '不是决战')], small='四 · 挡住谁', t_small=t0)
-    list_chips(h, f, LEFT, 1000, [(L(22), '农田', GRN), (L(22) + 0.8, '商路', AMB)], sz=28)
-    P.subtitle(h, f); return img, h
-
-def s_h(f):                          # 代价 · 孟姜女（传说）
-    t = f / FPS; pl = plate('h'); t0, t1 = L(23) - 0.4, L(26) - 0.4
-    c = cam(t, t0, t1, 13, z0=1.06, z1=1.0, cx=384, cy=600, sway=1.4)
-    img, dep = pl.warp(c)
-    img = P.mist(img, dep, f, amt=0.12, col=(0.85, 0.87, 0.9))
-    img = finish(img, f, warm=-0.01, exp=-0.04, vign=0.40, dust_n=30, seed=20, zoom=c['z'], dcol=(0.9, 0.9, 0.9))
-    h = hud(f, ('两千年', 0.0), ('修墙工地 · 黄昏', 1.0), src='孟姜女哭长城为民间传说 · 画面AI生成示意')
-    bigcard(h, f, [(L(23), '代价呢？'), (L(24, 1), '数以百万计的人'), (L(25), '孟姜女 · 传说'), (L(25, 2), '无数人死在工地上'), (L(25, 3), '没能回家')], small='五 · 代价', t_small=t0)
-    chip(h, LEFT, 1000, '传说', vis(f, L(25)), col=DAI, sz=28)
-    P.subtitle(h, f); return img, h
-
-def s_k4(f):                         # 嘉峪关收尾站队（关键帧4）
-    t = f / FPS; pl = plate('k4'); t0, t1 = L(26) - 0.4, L(29) - 0.4
-    c = cam(t, t0, t1, 14, z0=1.0, z1=1.06, cx=384, cy=560, sway=1.4)
-    img, dep = pl.warp(c)
-    sun = pl.fwd(384, 200, 0.0)
+    sun = pl.fwd(420, 30, 0.0)
     img = P.rays(img, sun, amt=0.16, thr=0.85)
-    img = finish(img, f, warm=0.06, light=sun, dust_n=40, seed=21, zoom=c['z'])
-    h = hud(f, ('明', 0.0), ('嘉峪关 · 日落', 1.0))
+    img = finish(img, f, warm=0.04, light=sun, dust_n=50, seed=5, zoom=c['z'])
+    h = hud(f, ('秦', 0.0), ('二号坑 · 混编', 1.0))
+    bigcard(h, f, [(L(8), '二号坑 · 混编'), (L(8, 1), '三号坑 · 指挥部')], small='三 · 规模', t_small=t0)
+    list_chips(h, f, LEFT, 1000, [(L(8) + 0.4, '骑兵', AMB), (L(8) + 1.0, '弩兵', AMB), (L(8) + 1.6, '战车', AMB), (L(8, 1), '三号坑 · 60 多俑', ZHU)], sz=28)
+    P.subtitle(h, f); return img, h
+
+def s_c(f):                          # 一米八 · 三百多斤
+    t = f / FPS; pl = plate('c'); t0, t1 = L(9) - 0.2, L(10) - 0.3
+    c = cam(t, t0, t1, 6, z0=1.0, z1=1.06, cx=384, cy=520, sway=1.4)
+    img, dep = pl.warp(c)
+    img = P.rays(img, pl.fwd(384, 20, 0.0), amt=0.14, thr=0.86)
+    img = finish(img, f, warm=0.04, light=pl.fwd(384, 20, 0.0), dust_n=40, seed=6, zoom=c['z'])
+    h = hud(f, ('秦', 0.0), ('一号坑 · 近看', 1.0))
+    bigcard(h, f, [(L(9), '一米八左右'), (L(9, 1), '重的三百多斤'), (L(9, 2), '比一般人还高大')], small='三 · 规模', t_small=t0)
+    panel(h, 1032, 1000, '≈1.8 米', '陶俑身高', vis(f, L(9)))
+    chip(h, LEFT, 1000, '300+ 斤', vis(f, L(9, 1)), col=AMB, sz=30)
+    P.subtitle(h, f); return img, h
+
+FACES = [(155, 645), (395, 645), (630, 645), (130, 780), (393, 780), (655, 775)]
+def s_k3(f):                         # 脸部特写拼图（关键帧3）
+    t = f / FPS; pl = plate('k3'); t0, t1 = L(10) - 0.3, L(13) - 0.2
+    c = cam(t, t0, t1, 7, z0=1.0, z1=1.07, cx=384, cy=620, sway=1.4)
+    img, dep = pl.warp(c)
+    img = finish(img, f, warm=0.06, exp=-0.01, vign=0.38, light=pl.fwd(80, 900, 0.0), dust_n=50, seed=7, zoom=c['z'], dcol=(1.0, 0.8, 0.55))
+    h = hud(f, ('秦', 0.0), ('制俑作坊 · 灯下', 1.0), src='“千人千面”：至今未见两张完全相同的脸 · 画面AI生成示意')
+    bigcard(h, f, [(L(10), '最绝的是脸'), (L(11), '分块做 · 再拼起来'), (L(11, 3), '脸一笔一笔修'), (L(12), '千人千面')], small='四 · 千人千面', t_small=t0)
+    if f < fr(L(12)):
+        list_chips(h, f, LEFT, 1000, [(L(11, 1), '头', AMB), (L(11, 1) + 0.4, '身子', AMB), (L(11, 1) + 0.8, '手', AMB)], sz=28)
+    else:
+        for i, (x, y) in enumerate(FACES):
+            a = vis(f, L(12) + 0.25 * i)
+            if a <= 0: continue
+            p = pl.fwd(x, y, None); r = 78 * c['z']
+            h.d.rectangle((p[0] - r, p[1] - r * 1.15, p[0] + r, p[1] + r * 1.15), outline=[AMB, ZHU, DAI, GRN, AMB, ZHU][i] + (int(255 * a),), width=4)
+            h.text((p[0] - r + 8, p[1] - r * 1.15 - 22), '#%d' % (i + 1), 26, MI, a, anchor='lm')
+        chip(h, LEFT, 1000, '没有两张一样', vis(f, L(12, 1)), col=ZHU, sz=30)
+    P.subtitle(h, f); return img, h
+
+def s_d(f):                          # 甲片 · 鞋底针脚 · 工匠名字
+    t = f / FPS; pl = plate('d'); t0, t1 = L(13) - 0.2, L(15) - 0.3
+    c = cam(t, t0, t1, 8, z0=1.0, z1=1.08, cx=384, cy=640, sway=1.4)
+    img, dep = pl.warp(c)
+    img = finish(img, f, warm=0.04, light=pl.fwd(150, 60, 0.0), dust_n=30, seed=8, zoom=c['z'])
+    h = hud(f, ('秦', 0.0), ('跪射俑 · 背后', 1.0), src='物勒工名：器物刻上工匠名 · 画面AI生成示意')
+    bigcard(h, f, [(L(13), '发型 · 胡子都不一样'), (L(13, 2), '甲片 · 鞋底针脚'), (L(14), '刻着工匠的名字'), (L(14, 2), '查得到人')], small='四 · 千人千面', t_small=t0)
+    list_chips(h, f, LEFT, 1000, [(L(13), '发型', MI), (L(13, 1), '胡子', MI), (L(13, 2), '甲片', AMB), (L(13, 2) + 1.2, '鞋底针脚', AMB)], sz=26)
+    panel(h, 1032, 1000, '物勒工名', '干得不好 · 查得到人', vis(f, L(14)), col=ZHU)
+    P.subtitle(h, f); return img, h
+
+def s_e(f):                          # 青铜剑 · 弩机
+    t = f / FPS; pl = plate('e'); t0, t1 = L(15) - 0.3, L(17) - 0.2
+    c = cam(t, t0, t1, 9, z0=1.0, z1=1.07, cx=384, cy=640, sway=1.4)
+    img, dep = pl.warp(c)
+    img = P.rays(img, pl.fwd(400, 40, 0.0), amt=0.14, thr=0.86)
+    img = finish(img, f, warm=0.05, light=pl.fwd(470, 420, 0.0), dust_n=50, seed=9, zoom=c['z'])
+    h = hud(f, ('秦', 0.0), ('一号坑 · 兵器', 1.0))
+    bigcard(h, f, [(L(15), '武器是真的'), (L(16), '青铜剑 · 青铜弩机'), (L(16, 1), '埋了两千两百年'), (L(16, 2), '出土时还闪着光')], small='五 · 兵器', t_small=t0)
+    panel(h, 1032, 1000, '2200 年', '埋在地下', vis(f, L(16, 1)))
+    P.subtitle(h, f); return img, h
+
+def s_f(f):                          # 标准化 · 铬
+    t = f / FPS; pl = plate('f'); t0, t1 = L(17) - 0.2, L(19) - 0.3
+    c = cam(t, t0, t1, 10, z0=1.0, z1=1.07, cx=384, cy=640, sway=1.4)
+    img, dep = pl.warp(c)
+    img = finish(img, f, warm=0.06, exp=-0.01, vign=0.38, light=pl.fwd(600, 200, 0.0), dust_n=40, seed=10, zoom=c['z'], dcol=(1.0, 0.8, 0.55))
+    h = hud(f, ('秦', 0.0), ('兵器作坊', 1.0), src='2019年《Scientific Reports》：铬多来自漆，防锈主要靠土壤 · 画面AI生成示意')
+    if f < fr(L(18)):
+        bigcard(h, f, [(L(17), '零件尺寸几乎一样'), (L(17, 1), '坏了能互相换'), (L(17, 3), '标准化生产')], small='五 · 兵器', t_small=t0)
+        chip(h, LEFT, 1000, '可互换零件', vis(f, L(17, 1)), col=AMB, sz=30)
+    else:
+        bigcard(h, f, [(L(18), '表面检测出铬'), (L(18, 1), '“防锈黑科技”？'), (L(18, 2), '2019年的研究'), (L(18, 3), '铬多半来自漆'), (L(18, 5), '主要靠这里的土')], small='五 · 兵器', t_small=t0)
+        list_chips(h, f, LEFT, 1000, [(L(18), '现象：表面有铬', MI), (L(18, 1), '传言：人工防锈', DAI), (L(18, 3), '研究：铬多来自漆', AMB), (L(18, 5), '不锈：主要靠土', GRN)], sz=26)
+    P.subtitle(h, f); return img, h
+
+def s_g(f):                          # 走向封土堆
+    t = f / FPS; pl = plate('g'); t0, t1 = L(19) - 0.3, L(21) - 0.2
+    c = cam(t, t0, t1, 11, z0=1.0, z1=1.10, a0=0.03, a1=0.10, cx=384, cy=600, sway=1.4, walk=1.4)
+    img, dep = pl.warp(c)
+    img = P.mist(img, dep, f, amt=0.10, col=(1.0, 0.93, 0.82))
+    img = finish(img, f, warm=0.05, light=pl.fwd(384, 120, 0.0), dust_n=40, seed=11, zoom=c['z'])
+    h = hud(f, ('秦', 0.0), ('骊山北麓 · 封土堆', 1.0))
+    bigcard(h, f, [(L(19), '这只是陪葬坑'), (L(20), '真正的陵墓'), (L(20, 1), '封土堆下面'), (L(20, 2), '至今没挖')], small='六 · 地宫', t_small=t0)
+    panel(h, 1032, 1000, '1 公里多', '俑坑 → 封土堆', vis(f, L(20, 1)))
+    P.subtitle(h, f); return img, h
+
+def s_h(f):                          # 水银江河（想象）· 汞异常
+    t = f / FPS; pl = plate('h'); t0, t1 = L(21) - 0.2, L(24) - 0.3
+    c = cam(t, t0, t1, 12, z0=1.0, z1=1.08, cx=384, cy=640, sway=1.2)
+    img, dep = pl.warp(c)
+    img = finish(img, f, warm=-0.01, exp=-0.02, vign=0.42, light=pl.fwd(470, 1000, 0.0), dust_n=40, seed=12, zoom=c['z'], dcol=(0.85, 0.9, 1.0))
+    h = hud(f, ('秦', 0.0), ('地宫 · 想象示意', 1.0), src='《史记·秦始皇本纪》：以水银为百川江河大海 · 地宫画面为想象')
+    bigcard(h, f, [(L(21), '司马迁写过'), (L(21, 1), '水银做江河大海'), (L(22), '现代人测过'), (L(22, 1), '汞含量异常偏高'), (L(23), '还没人见过')], small='六 · 地宫', t_small=t0)
+    list_chips(h, f, LEFT, 1000, [(L(21), '史记记载', MI), (L(22, 1), '封土汞异常 · 实测', AMB), (L(23), '地宫全貌 · 未知', ZHU)], sz=26)
+    P.subtitle(h, f); return img, h
+
+def s_k4(f):                         # 封土堆收尾站队（关键帧4）
+    t = f / FPS; pl = plate('k4'); t0, t1 = L(24) - 0.3, L(28) - 0.3
+    c = cam(t, t0, t1, 13, z0=1.0, z1=1.06, cx=384, cy=560, sway=1.2)
+    img, dep = pl.warp(c)
+    sun = pl.fwd(560, 470, 0.0)
+    img = P.rays(img, sun, amt=0.16, thr=0.85)
+    img = finish(img, f, warm=0.06, light=sun, dust_n=40, seed=13, zoom=c['z'])
+    h = hud(f, ('秦', 0.0), ('秦始皇陵 · 日落', 1.0))
     h.text((W / 2, 196), '评论区站队', 34, AMB, vis(f, t0), anchor='mm')
-    bigcard(h, f, [(L(26, 1), '修了两千年'), (L(26, 2), '大军挡不住'), (L(26, 3), '小贼防得住'), (L(27, 2), '这条防线，值吗？')])
-    a1, a2 = vis(f, L(27, 2)), vis(f, L(27, 2) + 0.3)
-    h.pill((W / 2 - 330, 1200, W / 2 - 30, 1290), fill=ZHU, a=0.9 * a1); h.text((W / 2 - 180, 1245), '值', 48, MI, a1, anchor='mm')
-    h.pill((W / 2 + 30, 1200, W / 2 + 330, 1290), fill=(40, 90, 140), a=0.9 * a2); h.text((W / 2 + 180, 1245), '不值', 48, MI, a2, anchor='mm')
-    chip(h, LEFT, 1340, '评论区聊聊', vis(f, L(28)), col=AMB, sz=28)
+    bigcard(h, f, [(L(24, 1), '秦始皇陵'), (L(24, 2), '该不该挖？'), (L(25), '挖了怕毁'), (L(25, 1), '不挖又好奇'), (L(26), '你站哪边？')])
+    a1, a2 = vis(f, L(25)), vis(f, L(25, 1))
+    h.pill((W / 2 - 330, 1200, W / 2 - 30, 1290), fill=ZHU, a=0.9 * a1); h.text((W / 2 - 180, 1245), '挖', 48, MI, a1, anchor='mm')
+    h.pill((W / 2 + 30, 1200, W / 2 + 330, 1290), fill=(40, 90, 140), a=0.9 * a2); h.text((W / 2 + 180, 1245), '不挖', 48, MI, a2, anchor='mm')
+    chip(h, LEFT, 1000, '评论区聊聊', vis(f, L(27)), col=AMB, sz=28)
     P.subtitle(h, f); return img, h
 
-def s_i(f):                          # 下集：兵马俑
-    t = f / FPS; pl = plate('i'); t0 = L(29) - 0.4
-    c = cam(t, t0, NF / FPS, 15, z0=1.0, z1=1.07, cx=384, cy=600, sway=1.4, walk=1.0)
+def s_i(f):                          # 下集：科举
+    t = f / FPS; pl = plate('i'); t0 = L(28) - 0.3
+    c = cam(t, t0, NF / FPS, 14, z0=1.0, z1=1.07, cx=384, cy=560, sway=1.2)
     img, dep = pl.warp(c)
-    lamp = pl.fwd(500, 520, 0.0)
-    img = finish(img, f, warm=0.06, exp=-0.02, vign=0.40, light=lamp, dust_n=50, seed=22, zoom=c['z'])
-    h = hud(f, ('秦', 0.0), ('骊山 · 俑坑', 1.0))
-    bigcard(h, f, [(L(29), '下一集'), (L(29, 1), '兵马俑'), (L(29, 2), '差不多八千个陶土士兵'), (L(29, 3), '每一张脸都不一样')], small='下集预告', t_small=t0)
+    img = finish(img, f, warm=0.06, exp=-0.02, vign=0.40, light=pl.fwd(150, 880, 0.0), dust_n=40, seed=14, zoom=c['z'], dcol=(1.0, 0.8, 0.55))
+    h = hud(f, ('下集', 0.0), ('贡院 · 号舍', 1.0))
+    bigcard(h, f, [(L(28), '下一集'), (L(28, 1), '科举'), (L(28, 2), '一千三百年'), (L(28, 3), '一张考卷改命')], small='下集预告', t_small=t0)
     P.subtitle(h, f); return img, h
 
-_cut = [('open', 0.0), ('a', L(2) - 0.25), ('b', L(4) - 0.2), ('route', L(5) - 0.2), ('k2', L(7) - 0.2), ('map2', L(9) - 0.4),
-        ('d', L(10) - 0.2), ('c', L(11) - 0.2), ('k3', L(13) - 0.4), ('e', L(16) - 0.2), ('f', L(18) - 0.4), ('g', L(21) - 0.2),
-        ('h', L(23) - 0.4), ('k4', L(26) - 0.4), ('i', L(29) - 0.4)]
-SHOTS = {'open': s_open, 'a': s_a, 'b': s_b, 'route': s_route, 'k2': s_k2, 'map2': s_map2, 'd': s_d, 'c': s_c, 'k3': s_k3,
-         'e': s_e, 'f': s_f, 'g': s_g, 'h': s_h, 'k4': s_k4, 'i': s_i}
+_cut = [('open', 0.0), ('k1', L(1) - 0.2), ('a', L(3) - 0.3), ('k2', L(5) - 0.3), ('b', L(8) - 0.2), ('c', L(9) - 0.2),
+        ('k3', L(10) - 0.3), ('d', L(13) - 0.2), ('e', L(15) - 0.3), ('f', L(17) - 0.2), ('g', L(19) - 0.3), ('h', L(21) - 0.2),
+        ('k4', L(24) - 0.3), ('i', L(28) - 0.3)]
+SHOTS = {'open': s_open, 'k1': s_k1, 'a': s_a, 'k2': s_k2, 'b': s_b, 'c': s_c, 'k3': s_k3, 'd': s_d, 'e': s_e, 'f': s_f,
+         'g': s_g, 'h': s_h, 'k4': s_k4, 'i': s_i}
 SCHED = [(sid, int(round(t0 * FPS)), int(round(_cut[i + 1][1] * FPS)) if i + 1 < len(_cut) else NF) for i, (sid, t0) in enumerate(_cut)]

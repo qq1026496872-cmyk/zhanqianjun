@@ -1,4 +1,4 @@
-# S2E01 C 风格「第一人称穿越 POV」渲染器（2.5D 深度视差 + 粒子 + 手机 AR HUD）
+# S2E06 兵马俑 · C 风格「第一人称穿越 POV」渲染器（2.5D 深度视差 + 粒子 + 手机 AR HUD）
 # 全片统一用此渲染器（numpy/OpenCV/PIL，CPU），不与 SwiftShader 混用。
 # 用法: python3 pov.py frames <shot> <f0> <f1> <outdir>   |   python3 pov.py still <shot> <t> <out.png>
 import sys, os, json, math
@@ -38,7 +38,7 @@ def vis(f, t_on, t_off=None, fade=4):
     return max(0.0, a)
 
 # ---------------------------------------------------------------- plate / camera
-ARM_DIFF_ONLY = {'k5', 'm'}
+ARM_DIFF_ONLY = set()
 
 class Plate:
     """底图拆两层：场景层（手臂区域修补掉，做深度视差推拉）+ 手臂层（跟着镜头走，只做手持晃动）"""
