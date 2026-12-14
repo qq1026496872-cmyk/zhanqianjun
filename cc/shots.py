@@ -1,4 +1,4 @@
-# S2E06 兵马俑 C 版整片镜头表（第一人称穿越视角）
+# S2E07 科举 C 版整片镜头表（第一人称穿越视角）
 # 镜头原则（用户 2026-12-13/14）：只留慢而顺的推拉 + 轻微行走感；低频漂移整体平移，手臂层与场景同步；转场 8 帧溶解。
 import math
 import numpy as np, cv2
@@ -110,206 +110,167 @@ def list_chips(h, f, x, y, items, sz=28, head=None, t_head=None):
 
 
 
+
 T = P.TL['lines']
-def L(i, k=0):
-    assert k < len(T[i]['subs']), (i, k)
-    return T[i]['subs'][k]['start']
+def L(i): return T[i]['start']
+def at(i, ph):
+    """短语 ph 在第 i 行中的开口时刻（落在哪条字幕里就按字数比例插值）。"""
+    for s in T[i]['subs']:
+        k = s['text'].find(ph)
+        if k >= 0:
+            n = max(1, len(s['text']))
+            return s['start'] + (s['end'] - s['start']) * k / n
+    raise KeyError((i, ph))
 
-# 俑坑俯瞰图上的标注（768 坐标，示意）
-M = dict(一号坑=(384, 600))
-
-def s_open(f):                       # 角标 1974年 + 俑坑全图俯冲
-    t = f / FPS; pl = plate('m'); t1 = L(1) - 0.2
-    c = cam(t, 0.0, t1, 1, z0=1.0, z1=1.16, a0=0.02, a1=0.06, cx=384, cy=560, cx1=384, cy1=600, sway=1.0)
+def std(pl, c, f, seed, warm=0.05, exp=0.0, vign=0.34, lx=384, ly=60, rays=0.0, dcol=(1.0, 0.9, 0.7), dust=40, mist=0.0):
     img, dep = pl.warp(c)
-    img = finish(img, f, warm=0.04, vign=0.34, light=pl.fwd(384, 60, 0.0), dust_n=40, seed=1, zoom=c['z'])
-    h = hud(f, ('1974年', 0.0), ('西安临潼 · 俑坑全景', 1.0), src='一号坑 · 画面AI生成示意')
-    chip(h, LEFT, 560, '1974年', 1.0, col=AMB, sz=34)
-    bigcard(h, f, [(0.0, '兵马俑刚出土时'), (L(0, 1), '是彩色的')])
+    sun = pl.fwd(lx, ly, 0.0)
+    if mist: img = P.mist(img, dep, f, amt=mist, col=(1.0, 0.93, 0.82))
+    if rays: img = P.rays(img, sun, amt=rays, thr=0.85)
+    return finish(img, f, warm=warm, exp=exp, vign=vign, light=sun, dust_n=dust, seed=seed, zoom=c['z'], dcol=dcol)
+
+def s_open(f):                       # 角标 605年 + 贡院全图俯冲
+    t = f / FPS; pl = plate('m')
+    c = cam(t, 0.0, at(1, '考不上') - 0.2, 1, z0=1.0, z1=1.18, a0=0.02, a1=0.06, cx=384, cy=560, cy1=620, sway=1.0)
+    img = std(pl, c, f, 1, warm=0.05, lx=384, ly=80, rays=0.12, mist=0.08)
+    h = hud(f, ('605年', 0.0), ('贡院 · 全景', 1.0), src='贡院号舍 · 画面AI生成示意')
+    chip(h, LEFT, 560, '605年', 1.0, col=AMB, sz=34)
+    bigcard(h, f, [(0.0, '一张考卷改命'), (L(1), '考上了 · 全家翻身')])
+    panel(h, 1032, 1000, '1300 年', '科举 605–1905', vis(f, 0.6))
     P.subtitle(h, f); return img, h
 
-_NZ = None
-def flake_mask(u, shape):
-    global _NZ
-    if _NZ is None or _NZ.shape != shape:
-        rng = np.random.default_rng(7)
-        a = cv2.resize(rng.random((shape[0] // 40, shape[1] // 40)).astype(np.float32), (shape[1], shape[0]), interpolation=cv2.INTER_CUBIC)
-        b = cv2.resize(rng.random((shape[0] // 9, shape[1] // 9)).astype(np.float32), (shape[1], shape[0]), interpolation=cv2.INTER_CUBIC)
-        _NZ = np.clip(0.65 * a + 0.35 * b, 0, 1)
-    return np.clip((u * 1.25 - _NZ) / 0.06, 0, 1)[..., None]
-
-def s_k1(f):                         # 彩绘俑特写 → 颜色一片片掉光（关键帧1）
-    t = f / FPS; pl = plate('k1'); pb = plate('k1b'); t0, t1 = L(1) - 0.2, L(3) - 0.3
-    c = cam(t, t0, t1, 2, z0=1.0, z1=1.08, cx=384, cy=560, sway=1.4)
-    u = cosu(t, L(1, 2), L(1, 3) + 2.0)
-    if u > 0:
-        Mk = flake_mask(u, pl.img.shape[:2]); B = pb.img
-        c['paint'] = lambda im: im * (1 - Mk) + B * Mk
-    img, dep = pl.warp(c)
-    img = finish(img, f, warm=0.04, light=pl.fwd(384, 80, 0.0), dust_n=50, seed=2, zoom=c['z'])
-    h = hud(f, ('1974年', 0.0), ('一号坑 · 探方', 1.0), src='彩绘遇空气后会快速起翘脱落 · 画面AI生成示意')
-    bigcard(h, f, [(L(1), '紫 · 红 · 绿'), (L(1, 1), '一见空气'), (L(1, 2), '几分钟'), (L(1, 3), '颜色掉光了'), (L(2), '边挖边喷保护液'), (L(2, 2), '留住一部分彩绘')], small='一 · 出土', t_small=t0)
-    list_chips(h, f, LEFT, 1000, [(L(1), '紫', (170, 120, 230)), (L(1) + 0.45, '红', ZHU), (L(1) + 0.9, '绿', GRN)], sz=30)
-    if f >= fr(L(1, 2)):
-        panel(h, 1032, 1000, '几分钟', '彩绘起翘脱落', vis(f, L(1, 2)))
+def s_a(f):                          # 考到白头
+    t = f / FPS; pl = plate('a'); t0, t1 = at(1, '考不上') - 0.2, L(2) - 0.2
+    c = cam(t, t0, t1, 2, z0=1.0, z1=1.07, cx=384, cy=560, sway=1.2)
+    img = std(pl, c, f, 2, warm=0.06, vign=0.40, lx=130, ly=420, dcol=(1.0, 0.8, 0.55))
+    h = hud(f, ('605年', 0.0), ('号舍 · 白头考生', 1.0))
+    bigcard(h, f, [(t0 + 0.2, '考到白头')])
     P.subtitle(h, f); return img, h
 
-def s_a(f):                          # 1974 打井
-    t = f / FPS; pl = plate('a'); t0, t1 = L(3) - 0.3, L(5) - 0.3
-    c = cam(t, t0, t1, 3, z0=1.0, z1=1.08, cx=384, cy=760, sway=1.6, walk=0.8)
-    img, dep = pl.warp(c)
-    img = finish(img, f, warm=0.05, light=pl.fwd(600, 60, 0.0), dust_n=50, seed=3, zoom=c['z'])
-    h = hud(f, ('1974年', 0.0), ('西安临潼 · 西杨村', 1.0))
-    bigcard(h, f, [(L(3), '1974年 · 临潼'), (L(3, 2), '农民打井'), (L(3, 4), '挖出一颗陶土人头'), (L(4), '秦始皇的地下军团')], small='二 · 发现', t_small=t0)
-    chip(h, LEFT, 1000, '杨志发等村民', vis(f, L(3, 3)), col=MI, sz=28)
+def s_b(f):                          # 九品中正 · 门第
+    t = f / FPS; pl = plate('b'); t0, t1 = L(2) - 0.2, L(6) - 0.3
+    c = cam(t, t0, t1, 3, z0=1.0, z1=1.08, cx=384, cy=600, sway=1.4, walk=0.6)
+    img = std(pl, c, f, 3, warm=0.06, vign=0.38, lx=380, ly=300, dcol=(1.0, 0.82, 0.6))
+    h = hud(f, ('魏晋', 0.0), ('世家大族 · 门外', 1.0), src='《晋书·刘毅传》：上品无寒门，下品无势族 · 画面AI生成示意')
+    bigcard(h, f, [(L(2), '当官拼出身'), (L(3), '九品中正制'), (at(3, '评着'), '只看门第'), (L(4), '上品无寒门'), (at(4, '下品'), '下品无势族'), (L(5), '穷人家 · 没门')], small='一 · 拼出身', t_small=t0)
+    list_chips(h, f, LEFT, 1000, [(at(3, '中正官'), '中正官评品级', MI), (at(3, '评着'), '→ 只看门第', ZHU)], sz=26)
     P.subtitle(h, f); return img, h
 
-def s_k2(f):                         # 一号坑全景军阵（关键帧2）
-    t = f / FPS; pl = plate('k2'); t0, t1 = L(5) - 0.3, L(8) - 0.2
-    c = cam(t, t0, t1, 4, z0=1.0, z1=1.10, a0=0.03, a1=0.10, cx=384, cy=520, sway=1.4, walk=1.0)
-    img, dep = pl.warp(c)
-    sun = pl.fwd(384, 40, 0.0)
-    img = P.rays(img, sun, amt=0.20, thr=0.84)
-    img = finish(img, f, warm=0.05, light=sun, dust_n=60, seed=4, zoom=c['z'])
-    h = hud(f, ('秦', 0.0), ('一号坑 · 军阵', 1.0), src='八千余件为三坑估算总数 · 画面AI生成示意')
-    bigcard(h, f, [(L(5), '规模有多大？'), (L(6), '三个俑坑'), (L(6, 1), '八千多个陶土士兵'), (L(7), '最大的一号坑'), (L(7, 3), '六千人上下')], small='三 · 规模', t_small=t0)
-    if f < fr(L(7)):
-        panel(h, 1032, 1000, '8000+', '三坑估算 · 陶俑', vis(f, L(6, 1)))
-        list_chips(h, f, LEFT, 1000, [(L(6, 2), '战车 100+', AMB), (L(6, 3), '陶马 600+', AMB)], sz=28)
+def s_c(f):                          # 605 进士科
+    t = f / FPS; pl = plate('c'); t0, t1 = L(6) - 0.3, L(8) - 0.3
+    c = cam(t, t0, t1, 4, z0=1.0, z1=1.08, a0=0.03, a1=0.09, cx=384, cy=560, sway=1.4)
+    img = std(pl, c, f, 4, warm=0.06, lx=384, ly=60, rays=0.18)
+    h = hud(f, ('605年', 0.0), ('隋 · 东都', 1.0), src='隋大业元年（605）设进士科，为通行说法 · 画面AI生成示意')
+    bigcard(h, f, [(L(6), '公元605年'), (at(6, '隋炀帝'), '设进士科'), (at(6, '一般认为'), '科举的起点'), (L(7), '不问出身'), (at(7, '凭考卷'), '凭考卷说话')], small='二 · 开考', t_small=t0)
+    panel(h, 1032, 1000, '605 年', '隋炀帝 · 进士科', vis(f, at(6, '隋炀帝')))
+    P.subtitle(h, f); return img, h
+
+def s_d(f):                          # 唐 · 殿试
+    t = f / FPS; pl = plate('d'); t0, t1 = L(8) - 0.3, L(10) - 0.3
+    c = cam(t, t0, t1, 5, z0=1.0, z1=1.10, a0=0.03, a1=0.10, cx=384, cy=520, sway=1.4, walk=1.0)
+    img = std(pl, c, f, 5, warm=0.05, lx=384, ly=120, rays=0.16)
+    h = hud(f, ('唐', 0.0), ('大殿 · 策问', 1.0))
+    if f < fr(L(9)):
+        bigcard(h, f, [(L(8), '唐朝把它做大'), (at(8, '进士科最难'), '进士科最难'), (at(8, '三十'), '三十老明经'), (at(8, '五十少'), '五十少进士')], small='二 · 开考', t_small=t0)
+        chip(h, LEFT, 1000, '50 岁中进士 = 年轻', vis(f, at(8, '五十岁')), col=AMB, sz=28)
     else:
-        panel(h, 1032, 1000, '230 米', '一号坑长 · 宽 62 米', vis(f, L(7, 1)))
-        chip(h, LEFT, 1000, '约 6000 人', vis(f, L(7, 3)), col=ZHU, sz=30)
+        h.text((W / 2, 196), '二 · 开考', 34, AMB, 1.0, anchor='mm')
+        bigcard(h, f, [(L(9), '武则天殿上亲试'), (at(9, '到了宋朝'), '宋朝 · 殿试常规'), (at(9, '皇帝亲自'), '皇帝亲自出题')])
+        list_chips(h, f, LEFT, 1000, [(L(9), '唐 · 武则天亲试', MI), (at(9, '到了宋朝'), '宋 · 殿试定制', AMB)], sz=26)
     P.subtitle(h, f); return img, h
 
-def s_b(f):                          # 二号坑混编 · 三号坑指挥部
-    t = f / FPS; pl = plate('b'); t0, t1 = L(8) - 0.2, L(9) - 0.2
-    c = cam(t, t0, t1, 5, z0=1.0, z1=1.07, cx=384, cy=560, sway=1.4)
-    img, dep = pl.warp(c)
-    sun = pl.fwd(420, 30, 0.0)
-    img = P.rays(img, sun, amt=0.16, thr=0.85)
-    img = finish(img, f, warm=0.04, light=sun, dust_n=50, seed=5, zoom=c['z'])
-    h = hud(f, ('秦', 0.0), ('二号坑 · 混编', 1.0))
-    bigcard(h, f, [(L(8), '二号坑 · 混编'), (L(8, 1), '三号坑 · 指挥部')], small='三 · 规模', t_small=t0)
-    list_chips(h, f, LEFT, 1000, [(L(8) + 0.4, '骑兵', AMB), (L(8) + 1.0, '弩兵', AMB), (L(8) + 1.6, '战车', AMB), (L(8, 1), '三号坑 · 60 多俑', ZHU)], sz=28)
+def s_k2(f):                         # 糊名誊录特写（关键帧2）
+    t = f / FPS; pl = plate('k2'); t0, t1 = L(10) - 0.3, L(13) - 0.3
+    c = cam(t, t0, t1, 6, z0=1.0, z1=1.08, cx=384, cy=700, sway=1.2)
+    img = std(pl, c, f, 6, warm=0.06, vign=0.38, lx=200, ly=300, dcol=(1.0, 0.8, 0.55))
+    h = hud(f, ('宋', 0.0), ('贡院 · 封弥所', 1.0), src='糊名（弥封）+ 誊录：考官只看抄本 · 画面AI生成示意')
+    bigcard(h, f, [(L(10), '防作弊到极致'), (L(11), '先把名字糊住'), (at(11, '这叫糊名'), '糊名'), (L(12), '重新誊抄一遍'), (at(12, '考官只看'), '认不出笔迹')], small='三 · 防作弊', t_small=t0)
+    list_chips(h, f, LEFT, 1000, [(at(11, '这叫糊名'), '① 糊名', AMB), (L(12), '② 誊录', AMB), (at(12, '考官只看'), '③ 只看抄本', ZHU)], sz=28)
     P.subtitle(h, f); return img, h
 
-def s_c(f):                          # 一米八 · 三百多斤
-    t = f / FPS; pl = plate('c'); t0, t1 = L(9) - 0.2, L(10) - 0.3
-    c = cam(t, t0, t1, 6, z0=1.0, z1=1.06, cx=384, cy=520, sway=1.4)
-    img, dep = pl.warp(c)
-    img = P.rays(img, pl.fwd(384, 20, 0.0), amt=0.14, thr=0.86)
-    img = finish(img, f, warm=0.04, light=pl.fwd(384, 20, 0.0), dust_n=40, seed=6, zoom=c['z'])
-    h = hud(f, ('秦', 0.0), ('一号坑 · 近看', 1.0))
-    bigcard(h, f, [(L(9), '一米八左右'), (L(9, 1), '重的三百多斤'), (L(9, 2), '比一般人还高大')], small='三 · 规模', t_small=t0)
-    panel(h, 1032, 1000, '≈1.8 米', '陶俑身高', vis(f, L(9)))
-    chip(h, LEFT, 1000, '300+ 斤', vis(f, L(9, 1)), col=AMB, sz=30)
+def s_e(f):                          # 田舍郎 → 天子堂
+    t = f / FPS; pl = plate('e'); t0, t1 = L(13) - 0.3, L(15) - 0.3
+    c = cam(t, t0, t1, 7, z0=1.0, z1=1.08, cx=384, cy=560, sway=1.4)
+    img = std(pl, c, f, 7, warm=0.06, lx=384, ly=300, rays=0.15)
+    h = hud(f, ('宋', 0.0), ('乡下 · 农舍', 1.0), src='据陈义彦对《宋史》列传的统计，各家算法不一 · 画面AI生成示意')
+    bigcard(h, f, [(L(13), '北宋宰相'), (at(13, '平民出身'), '平民出身过半'), (L(14), '朝为田舍郎'), (at(14, '暮登'), '暮登天子堂'), (at(14, '在宋朝'), '真有人做到了')], small='三 · 防作弊', t_small=t0)
+    panel(h, 1032, 1000, '过半', '一种统计 · 北宋宰相', vis(f, at(13, '平民出身')))
     P.subtitle(h, f); return img, h
 
-FACES = [(155, 645), (395, 645), (630, 645), (130, 780), (393, 780), (655, 775)]
-def s_k3(f):                         # 脸部特写拼图（关键帧3）
-    t = f / FPS; pl = plate('k3'); t0, t1 = L(10) - 0.3, L(13) - 0.2
-    c = cam(t, t0, t1, 7, z0=1.0, z1=1.07, cx=384, cy=620, sway=1.4)
-    img, dep = pl.warp(c)
-    img = finish(img, f, warm=0.06, exp=-0.01, vign=0.38, light=pl.fwd(80, 900, 0.0), dust_n=50, seed=7, zoom=c['z'], dcol=(1.0, 0.8, 0.55))
-    h = hud(f, ('秦', 0.0), ('制俑作坊 · 灯下', 1.0), src='“千人千面”：至今未见两张完全相同的脸 · 画面AI生成示意')
-    bigcard(h, f, [(L(10), '最绝的是脸'), (L(11), '分块做 · 再拼起来'), (L(11, 3), '脸一笔一笔修'), (L(12), '千人千面')], small='四 · 千人千面', t_small=t0)
-    if f < fr(L(12)):
-        list_chips(h, f, LEFT, 1000, [(L(11, 1), '头', AMB), (L(11, 1) + 0.4, '身子', AMB), (L(11, 1) + 0.8, '手', AMB)], sz=28)
+def s_f(f):                          # 明清 · 八股 · 搜身
+    t = f / FPS; pl = plate('f'); t0, t1 = L(15) - 0.3, L(18) - 0.3
+    c = cam(t, t0, t1, 8, z0=1.0, z1=1.08, cx=384, cy=560, sway=1.4, walk=0.8)
+    img = std(pl, c, f, 8, warm=0.02, lx=384, ly=80, dcol=(0.95, 0.9, 0.85))
+    h = hud(f, ('明清', 0.0), ('贡院 · 龙门', 1.0))
+    bigcard(h, f, [(L(15), '明清更狠'), (L(16), '考八股文'), (at(16, '格式'), '格式全部写死'), (L(17), '进场先搜身'), (at(17, '衣服'), '衣服考篮翻个遍')], small='四 · 关进号舍', t_small=t0)
+    list_chips(h, f, LEFT, 1000, [(L(16), '八股', AMB), (L(17), '搜身', ZHU), (at(17, '考篮'), '考篮', MI)], sz=28)
+    P.subtitle(h, f); return img, h
+
+def s_k1(f):                         # 贡院号舍全景（关键帧1）
+    t = f / FPS; pl = plate('k1'); t0, t1 = L(18) - 0.3, L(21) - 0.3
+    c = cam(t, t0, t1, 9, z0=1.0, z1=1.12, a0=0.03, a1=0.11, cx=384, cy=520, sway=1.4, walk=1.2)
+    img = std(pl, c, f, 9, warm=0.06, lx=384, ly=330, rays=0.16, mist=0.06)
+    h = hud(f, ('明清', 0.0), ('贡院 · 号舍', 1.0), src='号舍约宽三尺 · 画面AI生成示意')
+    bigcard(h, f, [(L(18), '一米来宽的号舍'), (at(18, '一场考'), '一场三天两夜'), (at(18, '吃喝'), '吃喝拉撒都在里面'), (L(19), '两块木板'), (at(19, '晚上'), '晚上拼成床'), (L(20), '三场 · 前后九天')], small='四 · 关进号舍', t_small=t0)
+    panel(h, 1032, 1000, '三天两夜', '一场 · 不出号舍', vis(f, at(18, '一场考')))
+    list_chips(h, f, LEFT, 1000, [(L(18), '≈1 米宽', AMB), (L(20), '共 3 场 · 9 天', ZHU)], sz=28)
+    P.subtitle(h, f); return img, h
+
+def s_k3(f):                         # 放榜 · 金榜题名（关键帧3）
+    t = f / FPS; pl = plate('k3'); t0, t1 = L(21) - 0.3, L(23) - 0.3
+    c = cam(t, t0, t1, 10, z0=1.0, z1=1.08, cx=384, cy=560, sway=1.2)
+    img = std(pl, c, f, 10, warm=0.06, lx=560, ly=60, rays=0.14)
+    h = hud(f, ('明清', 0.0), ('放榜 · 金榜前', 1.0), src='范进中举出自《儒林外史》，为小说 · 画面AI生成示意')
+    bigcard(h, f, [(L(21), '放榜那天'), (at(21, '有人一步'), '一步登天'), (at(21, '当场崩溃'), '当场崩溃'), (L(22), '范进中举'), (at(22, '是小说'), '小说 · 但不夸张')], small='五 · 放榜', t_small=t0)
+    list_chips(h, f, LEFT, 1000, [(at(21, '有人一步'), '中了', AMB), (at(21, '当场崩溃'), '落榜', DAI)], sz=30)
+    P.subtitle(h, f); return img, h
+
+def s_g(f):                          # 蒲松龄
+    t = f / FPS; pl = plate('g'); t0, t1 = L(23) - 0.3, L(25) - 0.3
+    c = cam(t, t0, t1, 11, z0=1.0, z1=1.07, cx=384, cy=560, sway=1.2)
+    img = std(pl, c, f, 11, warm=0.06, exp=-0.01, vign=0.40, lx=640, ly=1000, dcol=(1.0, 0.8, 0.55))
+    h = hud(f, ('清', 0.0), ('淄川 · 书房', 1.0))
+    bigcard(h, f, [(L(23), '蒲松龄'), (at(23, '十九岁'), '19岁中秀才'), (at(23, '第一名'), '还是第一名'), (L(24), '考举人'), (at(24, '几十年'), '几十年没考上'), (at(24, '七十多岁'), '七十多岁补贡生')], small='五 · 放榜', t_small=t0)
+    list_chips(h, f, LEFT, 1000, [(at(23, '十九岁'), '19 岁 · 秀才第一', AMB), (at(24, '几十年'), '举人 · 屡试不中', DAI), (at(24, '七十多岁'), '70 多岁 · 贡生', MI)], sz=26)
+    P.subtitle(h, f); return img, h
+
+def s_h(f):                          # 1905 废科举 · 总账
+    t = f / FPS; pl = plate('h'); t0, t1 = L(25) - 0.3, L(28) - 0.3
+    c = cam(t, t0, t1, 12, z0=1.0, z1=1.09, cx=384, cy=560, sway=1.4, walk=1.0)
+    img = std(pl, c, f, 12, warm=-0.01, exp=-0.01, vign=0.40, lx=384, ly=120, dcol=(0.9, 0.9, 0.95), mist=0.06)
+    h = hud(f, ('1905年', 0.0), ('废弃的贡院', 1.0), src='状元、进士人数均为约数 · 画面AI生成示意')
+    bigcard(h, f, [(L(25), '1905年 · 科举废除'), (L(26), '一千三百年'), (at(26, '七百多个'), '七百多个状元'), (at(26, '十来万'), '十来万进士'), (L(27), '传到朝鲜 · 越南'), (at(27, '英国'), '英国文官考试')], small='六 · 落幕', t_small=t0)
+    if f < fr(L(27)):
+        panel(h, 1032, 1000, '700+', '状元 · 约数', vis(f, at(26, '七百多个')))
+        chip(h, LEFT, 1000, '进士 ≈ 10 万', vis(f, at(26, '十来万')), col=AMB, sz=28)
     else:
-        for i, (x, y) in enumerate(FACES):
-            a = vis(f, L(12) + 0.25 * i)
-            if a <= 0: continue
-            p = pl.fwd(x, y, None); r = 78 * c['z']
-            h.d.rectangle((p[0] - r, p[1] - r * 1.15, p[0] + r, p[1] + r * 1.15), outline=[AMB, ZHU, DAI, GRN, AMB, ZHU][i] + (int(255 * a),), width=4)
-            h.text((p[0] - r + 8, p[1] - r * 1.15 - 22), '#%d' % (i + 1), 26, MI, a, anchor='lm')
-        chip(h, LEFT, 1000, '没有两张一样', vis(f, L(12, 1)), col=ZHU, sz=30)
+        list_chips(h, f, LEFT, 1000, [(L(27), '朝鲜', MI), (at(27, '越南'), '越南', MI), (at(27, '英国'), '英国 · 常被认为借鉴', AMB)], sz=26)
     P.subtitle(h, f); return img, h
 
-def s_d(f):                          # 甲片 · 鞋底针脚 · 工匠名字
-    t = f / FPS; pl = plate('d'); t0, t1 = L(13) - 0.2, L(15) - 0.3
-    c = cam(t, t0, t1, 8, z0=1.0, z1=1.08, cx=384, cy=640, sway=1.4)
-    img, dep = pl.warp(c)
-    img = finish(img, f, warm=0.04, light=pl.fwd(150, 60, 0.0), dust_n=30, seed=8, zoom=c['z'])
-    h = hud(f, ('秦', 0.0), ('跪射俑 · 背后', 1.0), src='物勒工名：器物刻上工匠名 · 画面AI生成示意')
-    bigcard(h, f, [(L(13), '发型 · 胡子都不一样'), (L(13, 2), '甲片 · 鞋底针脚'), (L(14), '刻着工匠的名字'), (L(14, 2), '查得到人')], small='四 · 千人千面', t_small=t0)
-    list_chips(h, f, LEFT, 1000, [(L(13), '发型', MI), (L(13, 1), '胡子', MI), (L(13, 2), '甲片', AMB), (L(13, 2) + 1.2, '鞋底针脚', AMB)], sz=26)
-    panel(h, 1032, 1000, '物勒工名', '干得不好 · 查得到人', vis(f, L(14)), col=ZHU)
-    P.subtitle(h, f); return img, h
-
-def s_e(f):                          # 青铜剑 · 弩机
-    t = f / FPS; pl = plate('e'); t0, t1 = L(15) - 0.3, L(17) - 0.2
-    c = cam(t, t0, t1, 9, z0=1.0, z1=1.07, cx=384, cy=640, sway=1.4)
-    img, dep = pl.warp(c)
-    img = P.rays(img, pl.fwd(400, 40, 0.0), amt=0.14, thr=0.86)
-    img = finish(img, f, warm=0.05, light=pl.fwd(470, 420, 0.0), dust_n=50, seed=9, zoom=c['z'])
-    h = hud(f, ('秦', 0.0), ('一号坑 · 兵器', 1.0))
-    bigcard(h, f, [(L(15), '武器是真的'), (L(16), '青铜剑 · 青铜弩机'), (L(16, 1), '埋了两千两百年'), (L(16, 2), '出土时还闪着光')], small='五 · 兵器', t_small=t0)
-    panel(h, 1032, 1000, '2200 年', '埋在地下', vis(f, L(16, 1)))
-    P.subtitle(h, f); return img, h
-
-def s_f(f):                          # 标准化 · 铬
-    t = f / FPS; pl = plate('f'); t0, t1 = L(17) - 0.2, L(19) - 0.3
-    c = cam(t, t0, t1, 10, z0=1.0, z1=1.07, cx=384, cy=640, sway=1.4)
-    img, dep = pl.warp(c)
-    img = finish(img, f, warm=0.06, exp=-0.01, vign=0.38, light=pl.fwd(600, 200, 0.0), dust_n=40, seed=10, zoom=c['z'], dcol=(1.0, 0.8, 0.55))
-    h = hud(f, ('秦', 0.0), ('兵器作坊', 1.0), src='2019年《Scientific Reports》：铬多来自漆，防锈主要靠土壤 · 画面AI生成示意')
-    if f < fr(L(18)):
-        bigcard(h, f, [(L(17), '零件尺寸几乎一样'), (L(17, 1), '坏了能互相换'), (L(17, 3), '标准化生产')], small='五 · 兵器', t_small=t0)
-        chip(h, LEFT, 1000, '可互换零件', vis(f, L(17, 1)), col=AMB, sz=30)
-    else:
-        bigcard(h, f, [(L(18), '表面检测出铬'), (L(18, 1), '“防锈黑科技”？'), (L(18, 2), '2019年的研究'), (L(18, 3), '铬多半来自漆'), (L(18, 5), '主要靠这里的土')], small='五 · 兵器', t_small=t0)
-        list_chips(h, f, LEFT, 1000, [(L(18), '现象：表面有铬', MI), (L(18, 1), '传言：人工防锈', DAI), (L(18, 3), '研究：铬多来自漆', AMB), (L(18, 5), '不锈：主要靠土', GRN)], sz=26)
-    P.subtitle(h, f); return img, h
-
-def s_g(f):                          # 走向封土堆
-    t = f / FPS; pl = plate('g'); t0, t1 = L(19) - 0.3, L(21) - 0.2
-    c = cam(t, t0, t1, 11, z0=1.0, z1=1.10, a0=0.03, a1=0.10, cx=384, cy=600, sway=1.4, walk=1.4)
-    img, dep = pl.warp(c)
-    img = P.mist(img, dep, f, amt=0.10, col=(1.0, 0.93, 0.82))
-    img = finish(img, f, warm=0.05, light=pl.fwd(384, 120, 0.0), dust_n=40, seed=11, zoom=c['z'])
-    h = hud(f, ('秦', 0.0), ('骊山北麓 · 封土堆', 1.0))
-    bigcard(h, f, [(L(19), '这只是陪葬坑'), (L(20), '真正的陵墓'), (L(20, 1), '封土堆下面'), (L(20, 2), '至今没挖')], small='六 · 地宫', t_small=t0)
-    panel(h, 1032, 1000, '1 公里多', '俑坑 → 封土堆', vis(f, L(20, 1)))
-    P.subtitle(h, f); return img, h
-
-def s_h(f):                          # 水银江河（想象）· 汞异常
-    t = f / FPS; pl = plate('h'); t0, t1 = L(21) - 0.2, L(24) - 0.3
-    c = cam(t, t0, t1, 12, z0=1.0, z1=1.08, cx=384, cy=640, sway=1.2)
-    img, dep = pl.warp(c)
-    img = finish(img, f, warm=-0.01, exp=-0.02, vign=0.42, light=pl.fwd(470, 1000, 0.0), dust_n=40, seed=12, zoom=c['z'], dcol=(0.85, 0.9, 1.0))
-    h = hud(f, ('秦', 0.0), ('地宫 · 想象示意', 1.0), src='《史记·秦始皇本纪》：以水银为百川江河大海 · 地宫画面为想象')
-    bigcard(h, f, [(L(21), '司马迁写过'), (L(21, 1), '水银做江河大海'), (L(22), '现代人测过'), (L(22, 1), '汞含量异常偏高'), (L(23), '还没人见过')], small='六 · 地宫', t_small=t0)
-    list_chips(h, f, LEFT, 1000, [(L(21), '史记记载', MI), (L(22, 1), '封土汞异常 · 实测', AMB), (L(23), '地宫全貌 · 未知', ZHU)], sz=26)
-    P.subtitle(h, f); return img, h
-
-def s_k4(f):                         # 封土堆收尾站队（关键帧4）
-    t = f / FPS; pl = plate('k4'); t0, t1 = L(24) - 0.3, L(28) - 0.3
-    c = cam(t, t0, t1, 13, z0=1.0, z1=1.06, cx=384, cy=560, sway=1.2)
-    img, dep = pl.warp(c)
-    sun = pl.fwd(560, 470, 0.0)
-    img = P.rays(img, sun, amt=0.16, thr=0.85)
-    img = finish(img, f, warm=0.06, light=sun, dust_n=40, seed=13, zoom=c['z'])
-    h = hud(f, ('秦', 0.0), ('秦始皇陵 · 日落', 1.0))
+def s_k4(f):                         # 号舍夜里 · 收尾站队（关键帧4）
+    t = f / FPS; pl = plate('k4'); t0, t1 = L(28) - 0.3, L(30) - 0.3
+    c = cam(t, t0, t1, 13, z0=1.0, z1=1.06, cx=384, cy=560, sway=1.0)
+    img = std(pl, c, f, 13, warm=0.03, exp=-0.01, vign=0.42, lx=600, ly=560, dcol=(1.0, 0.8, 0.55))
+    h = hud(f, ('明清', 0.0), ('号舍 · 夜', 1.0))
     h.text((W / 2, 196), '评论区站队', 34, AMB, vis(f, t0), anchor='mm')
-    bigcard(h, f, [(L(24, 1), '秦始皇陵'), (L(24, 2), '该不该挖？'), (L(25), '挖了怕毁'), (L(25, 1), '不挖又好奇'), (L(26), '你站哪边？')])
-    a1, a2 = vis(f, L(25)), vis(f, L(25, 1))
-    h.pill((W / 2 - 330, 1200, W / 2 - 30, 1290), fill=ZHU, a=0.9 * a1); h.text((W / 2 - 180, 1245), '挖', 48, MI, a1, anchor='mm')
-    h.pill((W / 2 + 30, 1200, W / 2 + 330, 1290), fill=(40, 90, 140), a=0.9 * a2); h.text((W / 2 + 180, 1245), '不挖', 48, MI, a2, anchor='mm')
-    chip(h, LEFT, 1000, '评论区聊聊', vis(f, L(27)), col=AMB, sz=28)
+    bigcard(h, f, [(L(28), '问题来了'), (at(28, '寒门的梯子'), '寒门的梯子？'), (at(28, '读书人的牢笼'), '读书人的牢笼？'), (L(29), '你站哪边？')])
+    a1, a2 = vis(f, at(28, '寒门的梯子')), vis(f, at(28, '读书人的牢笼'))
+    h.pill((W / 2 - 330, 1200, W / 2 - 30, 1290), fill=ZHU, a=0.9 * a1); h.text((W / 2 - 180, 1245), '梯子', 48, MI, a1, anchor='mm')
+    h.pill((W / 2 + 30, 1200, W / 2 + 330, 1290), fill=(40, 90, 140), a=0.9 * a2); h.text((W / 2 + 180, 1245), '牢笼', 48, MI, a2, anchor='mm')
+    chip(h, LEFT, 1000, '评论区聊聊', vis(f, at(29, '评论区')), col=AMB, sz=28)
     P.subtitle(h, f); return img, h
 
-def s_i(f):                          # 下集：科举
-    t = f / FPS; pl = plate('i'); t0 = L(28) - 0.3
+def s_i(f):                          # 下集：故宫
+    t = f / FPS; pl = plate('i'); t0 = L(30) - 0.3
     c = cam(t, t0, NF / FPS, 14, z0=1.0, z1=1.07, cx=384, cy=560, sway=1.2)
-    img, dep = pl.warp(c)
-    img = finish(img, f, warm=0.06, exp=-0.02, vign=0.40, light=pl.fwd(150, 880, 0.0), dust_n=40, seed=14, zoom=c['z'], dcol=(1.0, 0.8, 0.55))
-    h = hud(f, ('下集', 0.0), ('贡院 · 号舍', 1.0))
-    bigcard(h, f, [(L(28), '下一集'), (L(28, 1), '科举'), (L(28, 2), '一千三百年'), (L(28, 3), '一张考卷改命')], small='下集预告', t_small=t0)
+    img = std(pl, c, f, 14, warm=0.06, lx=384, ly=80, rays=0.12)
+    h = hud(f, ('下集', 0.0), ('紫禁城 · 雪后', 1.0))
+    bigcard(h, f, [(L(30), '下一集'), (at(30, '故宫'), '故宫'), (at(30, '六百年'), '六百年 · 24位皇帝'), (at(30, '住过'), '同一座院子')], small='下集预告', t_small=t0)
     P.subtitle(h, f); return img, h
 
-_cut = [('open', 0.0), ('k1', L(1) - 0.2), ('a', L(3) - 0.3), ('k2', L(5) - 0.3), ('b', L(8) - 0.2), ('c', L(9) - 0.2),
-        ('k3', L(10) - 0.3), ('d', L(13) - 0.2), ('e', L(15) - 0.3), ('f', L(17) - 0.2), ('g', L(19) - 0.3), ('h', L(21) - 0.2),
-        ('k4', L(24) - 0.3), ('i', L(28) - 0.3)]
-SHOTS = {'open': s_open, 'k1': s_k1, 'a': s_a, 'k2': s_k2, 'b': s_b, 'c': s_c, 'k3': s_k3, 'd': s_d, 'e': s_e, 'f': s_f,
+_cut = [('open', 0.0), ('a', at(1, '考不上') - 0.2), ('b', L(2) - 0.2), ('c', L(6) - 0.3), ('d', L(8) - 0.3), ('k2', L(10) - 0.3),
+        ('e', L(13) - 0.3), ('f', L(15) - 0.3), ('k1', L(18) - 0.3), ('k3', L(21) - 0.3), ('g', L(23) - 0.3), ('h', L(25) - 0.3),
+        ('k4', L(28) - 0.3), ('i', L(30) - 0.3)]
+SHOTS = {'open': s_open, 'a': s_a, 'b': s_b, 'c': s_c, 'd': s_d, 'k2': s_k2, 'e': s_e, 'f': s_f, 'k1': s_k1, 'k3': s_k3,
          'g': s_g, 'h': s_h, 'k4': s_k4, 'i': s_i}
 SCHED = [(sid, int(round(t0 * FPS)), int(round(_cut[i + 1][1] * FPS)) if i + 1 < len(_cut) else NF) for i, (sid, t0) in enumerate(_cut)]
