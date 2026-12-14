@@ -51,7 +51,7 @@ jobs:
         with: { pattern: tts-*, merge-multiple: true, path: out }
       - uses: actions/download-artifact@v4
         if: ${{ hashFiles('pay/only.json') != '' }}
-        with: { pattern: tts-*, merge-multiple: true, path: old, run-id: 49208118305, github-token: "${{ github.token }}" }
+        with: { pattern: tts-*, merge-multiple: true, path: old, run-id: 49214680073, github-token: "${{ github.token }}" }
       - run: |
           set -e
           sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
@@ -61,7 +61,7 @@ jobs:
           new=[x for f in sorted(glob.glob('out/qc_*.json')) for x in json.load(open(f))]
           if os.path.isdir('old'):
               nk={x['key'] for x in new}; old=[x for f in sorted(glob.glob('old/qc_*.json')) for x in json.load(open(f))]
-              keep=[x for x in old if x['key'] not in nk ]
+              dl=set(json.load(open('pay/only.json')).get('lines',[])); keep=[x for x in old if x['key'] not in nk and x['key'].split('_')[0] not in dl]
               for x in keep:
                   fn=f"{x['key']}_{x['pick']}.wav"; shutil.copy('old/raw/'+fn,'out/raw/'+fn)
               new=keep+new
