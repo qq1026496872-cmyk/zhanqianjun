@@ -130,7 +130,7 @@ def std(pl, c, f, seed, warm=0.05, exp=0.0, vign=0.34, lx=384, ly=60, rays=0.0, 
     return finish(img, f, warm=warm, exp=exp, vign=vign, light=sun, dust_n=dust, seed=seed, zoom=c['z'], dcol=dcol)
 
 
-AXIS = [(384, 1000), (384, 860), (384, 650), (384, 420), (384, 240)]
+AXIS = [(384, 760), (384, 640), (384, 650), (384, 420), (384, 240)]
 
 def s_open(f):                       # 角标 1420年 + 全图俯冲沿中轴推进（关键帧1：中轴光轨）
     t = f / FPS; pl = plate('m'); t1 = L(2) - 0.3
@@ -184,7 +184,7 @@ def s_d(f):                          # 中轴线 · 午门御路
         for i, s in enumerate(names):
             chip(h, LEFT, 1000 - i * 64, s, vis(f, at(8, s)), col=AMB if s == '太和殿' else MI, sz=26)
     else:
-        path(h, pl, [(384, 1000), (384, 800), (384, 560)], prog(t, at(9, '只有皇帝'), at(9, '只有皇帝') + 1.6), AMB, vis(f, at(9, '只有皇帝')), w=7)
+        path(h, pl, [(384, 760), (384, 660), (384, 520)], prog(t, at(9, '只有皇帝'), at(9, '只有皇帝') + 1.6), AMB, vis(f, at(9, '只有皇帝')), w=7)
         list_chips(h, f, LEFT, 1000, [(at(9, '只有皇帝'), '正中 · 皇帝', AMB), (at(9, '百官'), '两侧 · 百官', MI)], sz=26)
     P.subtitle(h, f); return img, h
 
@@ -254,7 +254,7 @@ def s_j(f):                          # 一台机器
     c = cam(t, t0, t1, 12, z0=1.0, z1=1.08, cx=384, cy=560, sway=1.0)
     img = std(pl, c, f, 12, warm=0.02, exp=-0.01, vign=0.38, lx=384, ly=300, dcol=(1.0, 0.85, 0.6))
     h = hud(f, ('明清', 0.0), ('紫禁城 · 入夜', 1.0))
-    path(h, pl, [(384, 1000), (384, 820), (384, 560), (384, 380)], prog(t, at(21, '中轴'), at(21, '中轴') + 1.8), AMB, vis(f, at(21, '中轴')), w=6)
+    path(h, pl, [(384, 760), (384, 640), (384, 500), (384, 380)], prog(t, at(21, '中轴'), at(21, '中轴') + 1.8), AMB, vis(f, at(21, '中轴')), w=6)
     bigcard(h, f, [(L(21), '不是房子'), (at(21, '是一台机器'), '是一台机器'), (at(21, '中轴'), '中轴定秩序'), (at(21, '宫墙'), '宫墙分内外'), (at(21, '排水'), '排水护着它'), (L(22), '换了24位主人'), (at(22, '机器'), '机器没停')], small='七 · 机器', t_small=t0)
     list_chips(h, f, LEFT, 1000, [(at(21, '中轴'), '中轴', AMB), (at(21, '宫墙'), '宫墙', ZHU), (at(21, '排水'), '排水', (90, 170, 255))], sz=28)
     panel(h, 1032, 1000, '600 年', '24 位皇帝', vis(f, L(22)))
