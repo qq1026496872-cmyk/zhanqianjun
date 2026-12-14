@@ -52,6 +52,9 @@ jobs:
       - uses: actions/download-artifact@v4
         if: ${{ hashFiles('pay/only.json') != '' }}
         with: { pattern: tts-*, merge-multiple: true, path: old, run-id: 49282569526, github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        if: ${{ hashFiles('pay/only.json') != '' }}
+        with: { pattern: tts-*, merge-multiple: true, path: old0, run-id: 49281182790, github-token: "${{ github.token }}" }
       - run: |
           set -e
           sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
@@ -61,9 +64,11 @@ jobs:
           new=[x for f in sorted(glob.glob('out/qc_*.json')) for x in json.load(open(f))]
           if os.path.isdir('old'):
               nk={x['key'] for x in new}; old=[x for f in sorted(glob.glob('old/qc_*.json')) for x in json.load(open(f))]
+              ok={x['key'] for x in old}; o0=[dict(x,src='old0') for f in sorted(glob.glob('old0/qc_*.json')) for x in json.load(open(f)) if x['key'] not in ok]
+              old=old+o0; valid={f"{e['p']}_{e['s']}" for e in json.load(open('pay/plan.json'))['segs']}; old=[x for x in old if x['key'] in valid]
               dl=set(json.load(open('pay/only.json')).get('lines',[])); keep=[x for x in old if x['key'] not in nk and x['key'].split('_')[0] not in dl]
               for x in keep:
-                  fn=f"{x['key']}_{x['pick']}.wav"; shutil.copy('old/raw/'+fn,'out/raw/'+fn)
+                  fn=f"{x['key']}_{x['pick']}.wav"; shutil.copy(('old0' if x.get('src')=='old0' else 'old')+'/raw/'+fn,'out/raw/'+fn)
               new=keep+new
           print(len(new)); json.dump(new,open('out/qc.json','w'),ensure_ascii=False,indent=1)
           print([(x['key'],x['score'],x['asr']) for x in new if x['score']<0.9])
