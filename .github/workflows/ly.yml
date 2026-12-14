@@ -1,17 +1,17 @@
-name: s2e10-dh
+name: s2e11-ly
 permissions:
   contents: write
   actions: read
 on:
   push:
-    branches: [s2e10-dh]
-    paths: ['cc/**', '.github/workflows/dh.yml']
+    branches: [s2e11-ly]
+    paths: ['cc/**', '.github/workflows/ly.yml']
 jobs:
   prep:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { ref: s2e10-dh, sparse-checkout: "cc" }
+        with: { ref: s2e11-ly, sparse-checkout: "cc" }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: |
@@ -44,7 +44,7 @@ jobs:
         job: ["0 228", "228 455", "455 683", "683 910", "910 1138", "1138 1365", "1365 1593", "1593 1820", "1820 2048", "2048 2276", "2276 2503", "2503 2731", "2731 2958", "2958 3186", "3186 3413", "3413 3641", "3641 3868", "3868 4096", "4096 4323", "4323 4551"]
     steps:
       - uses: actions/checkout@v4
-        with: { ref: s2e10-dh, sparse-checkout: "cc\nfonts" }
+        with: { ref: s2e11-ly, sparse-checkout: "cc\nfonts" }
       - uses: actions/download-artifact@v4
         with: { name: up, path: up }
       - uses: actions/setup-python@v5
@@ -73,7 +73,7 @@ jobs:
       B: https://github.com/qq1026496872-cmyk/zhanqianjun/releases/download
     steps:
       - uses: actions/checkout@v4
-        with: { ref: s2e10-dh, sparse-checkout: "cc/narration.wav" }
+        with: { ref: s2e11-ly, sparse-checkout: "cc/narration.wav" }
       - uses: actions/download-artifact@v4
         with: { pattern: seg-*, merge-multiple: true, path: segs }
       - uses: actions/download-artifact@v4
@@ -87,7 +87,7 @@ jobs:
           test $(ls segs/seg_*.mp4 | wc -l) = 20
           for f in $(ls segs/seg_*.mp4 | sort); do echo "file '$PWD/$f'"; done > list.txt
           ffmpeg -v error -f concat -safe 0 -i list.txt -c copy v.mp4
-          O=lishi3d_s2e10_dunhuang_C.mp4
+          O=lishi3d_s2e11_luoyang_C.mp4
           ffmpeg -v error -i v.mp4 -i cc/narration.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart $O
           N2=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $O); echo outframes=$N2; test "$N2" = 4551
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of compact=p=0 $O | tee rep/probe.txt
@@ -95,7 +95,7 @@ jobs:
           python - <<'PY'
           import subprocess,numpy as np,cv2,json
           W,H=180,320
-          p=subprocess.Popen(['ffmpeg','-v','error','-i','lishi3d_s2e10_dunhuang_C.mp4','-vf','scale=%d:%d,format=gray'%(W,H),'-f','rawvideo','-'],stdout=subprocess.PIPE)
+          p=subprocess.Popen(['ffmpeg','-v','error','-i','lishi3d_s2e11_luoyang_C.mp4','-vf','scale=%d:%d,format=gray'%(W,H),'-f','rawvideo','-'],stdout=subprocess.PIPE)
           prev=None; res=[]
           while True:
               b=p.stdout.read(W*H)
@@ -125,12 +125,12 @@ jobs:
           ffmpeg -v error -pattern_type glob -i 'rep/t*.jpg' -vf tile=9x2 -frames:v 1 -y rep/sheet.jpg && rm rep/t*.jpg
           md5sum $O | tee rep/md5.txt
           if [ -s rep/bad.txt ]; then echo "motion check failed: $(cat rep/bad.txt)"; else
-            gh release create s2e10-dunhuang-c --repo $GITHUB_REPOSITORY --target main --latest=false \
-              --title "S2E10 敦煌 C版成片（第一人称穿越）" --notes "C 穿越视角整片，旁白 v1（原速）。开场：角标「366年」+ 莫高窟崖壁全图俯冲。镜头：慢推拉 + 轻微行走感，逐镜头光流抖动检测通过。MD5: $(cut -d' ' -f1 rep/md5.txt)" $O
-            sleep 5; curl -sfL -o back.mp4 $B/s2e10-dunhuang-c/$O; md5sum back.mp4 | tee rep/md5_back.txt
+            gh release create s2e11-luoyang-c --repo $GITHUB_REPOSITORY --target main --latest=false \
+              --title "S2E11 洛阳 C版成片（第一人称穿越）" --notes "C 穿越视角整片，旁白 v1（原速）。开场：角标「公元前770年」+ 洛阳盆地全图俯冲。镜头：慢推拉 + 轻微行走感，逐镜头光流抖动检测通过。MD5: $(cut -d' ' -f1 rep/md5.txt)" $O
+            sleep 5; curl -sfL -o back.mp4 $B/s2e11-luoyang-c/$O; md5sum back.mp4 | tee rep/md5_back.txt
           fi
           git config user.name hark; git config user.email hark@users.noreply.github.com
-          git fetch -q origin s2e10-dh && git checkout -q -B rp origin/s2e10-dh 2>/dev/null || true
+          git fetch -q origin s2e11-ly && git checkout -q -B rp origin/s2e11-ly 2>/dev/null || true
           git sparse-checkout disable || true
-          git add -f rep && git commit -qm "s2e10 render report ${{ github.run_id }} [skip ci]" && git push origin HEAD:s2e10-dh
+          git add -f rep && git commit -qm "s2e11 render report ${{ github.run_id }} [skip ci]" && git push origin HEAD:s2e11-ly
           test ! -s rep/bad.txt
