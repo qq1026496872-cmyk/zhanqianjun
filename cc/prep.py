@@ -18,9 +18,9 @@ def dep(img):
 def up(img):
     u = cv2.resize(img, (UW, UH), interpolation=cv2.INTER_LANCZOS4)
     b = cv2.GaussianBlur(u, (0, 0), 1.6); return cv2.addWeighted(u, 1.35, b, -0.35, 0)
-names = sys.argv[1:] or [f[3:-4] for f in sorted(os.listdir(K)) if f.startswith('gg_') and not f.endswith('_arm.png')]
+names = sys.argv[1:] or [f[3:-4] for f in sorted(os.listdir(K)) if f.startswith('dj_') and not f.endswith('_arm.png')]
 for n in names:
-    o = cv2.imread(K + 'gg_%s.png' % n)
+    o = cv2.imread(K + 'dj_%s.png' % n)
     d = dep(o)
     hsv = cv2.cvtColor(o, cv2.COLOR_BGR2HSV)
     hue = hsv[..., 0]; sat = hsv[..., 1] / 255.
@@ -39,7 +39,7 @@ for n in names:
     keep = np.isin(lab2, list(ids)).astype(np.uint8)
     ff = keep.copy() * 255; cv2.floodFill(ff, None, (ww // 2, 5), 128); keep = ((keep == 1) | (ff == 0)).astype(np.uint8)
     keep = cv2.morphologyEx(keep, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
-    if os.path.exists(K + 'gg_%s_arm.png' % n): keep = (cv2.imread(K + 'gg_%s_arm.png' % n, 0) > 127).astype(np.uint8)   # 手工手臂蒙版（彩绘俑红色会被误判成手臂）
+    if os.path.exists(K + 'dj_%s_arm.png' % n): keep = (cv2.imread(K + 'dj_%s_arm.png' % n, 0) > 127).astype(np.uint8)   # 手工手臂蒙版（彩绘俑红色会被误判成手臂）
     mi = cv2.dilate(keep, np.ones((13, 13), np.uint8))
     c = cv2.inpaint(o, mi * 255, 15, cv2.INPAINT_TELEA)
     dc = dep(c)
