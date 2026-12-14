@@ -5,7 +5,7 @@ permissions:
 on:
   push:
     branches: [s2e10-dh]
-    paths: ['cc/**', '.github/workflows/dj.yml']
+    paths: ['cc/**', '.github/workflows/dh.yml']
 jobs:
   prep:
     runs-on: ubuntu-latest
