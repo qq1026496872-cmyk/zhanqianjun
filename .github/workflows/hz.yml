@@ -1,17 +1,17 @@
-name: s2e16-bj
+name: s2e17-hz
 permissions:
   contents: write
   actions: read
 on:
   push:
-    branches: [s2e16-bj]
-    paths: ['cc/**', '.github/workflows/bj.yml']
+    branches: [s2e17-hz]
+    paths: ['cc/**', '.github/workflows/hz.yml']
 jobs:
   prep:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { ref: s2e16-bj, sparse-checkout: "cc" }
+        with: { ref: s2e17-hz, sparse-checkout: "cc" }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: |
@@ -41,10 +41,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ["0 210", "210 420", "420 631", "631 841", "841 1051", "1051 1262", "1262 1472", "1472 1682", "1682 1892", "1892 2102", "2102 2313", "2313 2523", "2523 2733", "2733 2944", "2944 3154", "3154 3364", "3364 3574", "3574 3784", "3784 3995", "3995 4205"]
+        job: ["0 221", "221 443", "443 664", "664 886", "886 1107", "1107 1329", "1329 1550", "1550 1772", "1772 1993", "1993 2214", "2214 2436", "2436 2657", "2657 2879", "2879 3100", "3100 3322", "3322 3543", "3543 3765", "3765 3986", "3986 4208", "4208 4429"]
     steps:
       - uses: actions/checkout@v4
-        with: { ref: s2e16-bj, sparse-checkout: "cc\nfonts" }
+        with: { ref: s2e17-hz, sparse-checkout: "cc\nfonts" }
       - uses: actions/download-artifact@v4
         with: { name: up, path: up }
       - uses: actions/setup-python@v5
@@ -73,7 +73,7 @@ jobs:
       B: https://github.com/qq1026496872-cmyk/zhanqianjun/releases/download
     steps:
       - uses: actions/checkout@v4
-        with: { ref: s2e16-bj, sparse-checkout: "cc/narration.wav" }
+        with: { ref: s2e17-hz, sparse-checkout: "cc/narration.wav" }
       - uses: actions/download-artifact@v4
         with: { pattern: seg-*, merge-multiple: true, path: segs }
       - uses: actions/download-artifact@v4
@@ -87,15 +87,15 @@ jobs:
           test $(ls segs/seg_*.mp4 | wc -l) = 20
           for f in $(ls segs/seg_*.mp4 | sort); do echo "file '$PWD/$f'"; done > list.txt
           ffmpeg -v error -f concat -safe 0 -i list.txt -c copy v.mp4
-          O=lishi3d_s2e16_beijingzhongzhou_C.mp4
+          O=lishi3d_s2e17_hangzhou_C.mp4
           ffmpeg -v error -i v.mp4 -i cc/narration.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart $O
-          N2=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $O); echo outframes=$N2; test "$N2" = 4205
+          N2=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $O); echo outframes=$N2; test "$N2" = 4429
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of compact=p=0 $O | tee rep/probe.txt
           # 抖动检测（Farneback 光流，逐镜头）
           python - <<'PY'
           import subprocess,numpy as np,cv2,json
           W,H=180,320
-          p=subprocess.Popen(['ffmpeg','-v','error','-i','lishi3d_s2e16_beijingzhongzhou_C.mp4','-vf','scale=%d:%d,format=gray'%(W,H),'-f','rawvideo','-'],stdout=subprocess.PIPE)
+          p=subprocess.Popen(['ffmpeg','-v','error','-i','lishi3d_s2e17_hangzhou_C.mp4','-vf','scale=%d:%d,format=gray'%(W,H),'-f','rawvideo','-'],stdout=subprocess.PIPE)
           prev=None; res=[]
           while True:
               b=p.stdout.read(W*H)
@@ -108,7 +108,7 @@ jobs:
           m=np.array(res)*6; sx,sy,ax,ay=m.T
           hp=lambda x,k=11: x-np.convolve(x,np.ones(k)/k,mode='same')
           J=np.hypot(hp(sx),hp(sy)); R=np.hypot(hp(ax-sx),hp(ay-sy))
-          cut=[('open', 0.0), ('a', 14.1), ('b', 28.3), ('k2', 42.6), ('c', 67.0), ('k3', 77.2), ('k4', 93.4), ('d', 103.8), ('k4b', 113.2), ('i', 132.8)]
+          cut=[('open', 0.0), ('a', 19.4), ('k2', 34.5), ('b', 58.3), ('k3', 66.1), ('c', 90.1), ('d', 106.6), ('k4', 125.1), ('i', 140.9)]
           N=len(sx); out=[]; bad=[]
           for i,(s,t0) in enumerate(cut):
               a=int(t0*30)+6; b=(int(cut[i+1][1]*30) if i+1<len(cut) else N)-6
@@ -121,16 +121,16 @@ jobs:
           print('BAD',bad)
           open('rep/bad.txt','w').write(' '.join(bad))
           PY
-          for t in 0 3 8 20 30 40 50 60 70 80 90 100 110 120 130 132 138; do ffmpeg -v error -ss $t -i $O -frames:v 1 -vf scale=240:-1 -y rep/t$(printf %03d $t).jpg; done
+          for t in 0 3 8 20 30 40 50 60 70 80 90 100 110 120 130 140 139 145; do ffmpeg -v error -ss $t -i $O -frames:v 1 -vf scale=240:-1 -y rep/t$(printf %03d $t).jpg; done
           ffmpeg -v error -pattern_type glob -i 'rep/t*.jpg' -vf tile=9x2 -frames:v 1 -y rep/sheet.jpg && rm rep/t*.jpg
           md5sum $O | tee rep/md5.txt
           if [ -s rep/bad.txt ]; then echo "motion check failed: $(cat rep/bad.txt)"; else
-            gh release create s2e16-beijingzhongzhou-c --repo $GITHUB_REPOSITORY --target main --latest=false \
-              --title "S2E16 北京中轴线 C版成片（第一人称穿越）" --notes "C 穿越视角整片，男声原速。开场：角标「始建 · 公元1267年」+ 中轴线光轨俯冲。逐镜头光流抖动检测通过。 MD5: $(cut -d' ' -f1 rep/md5.txt)" $O
-            sleep 5; curl -sfL -o back.mp4 $B/s2e16-beijingzhongzhou-c/$O; md5sum back.mp4 | tee rep/md5_back.txt
+            gh release create s2e17-hangzhou-c --repo $GITHUB_REPOSITORY --target main --latest=false \
+              --title "S2E17 杭州 C（第一人称穿越）" --notes "第二季第17集《杭州》C版整片，1080x1920，约147.6秒。 MD5: $(cut -d' ' -f1 rep/md5.txt)" $O
+            sleep 5; curl -sfL -o back.mp4 $B/s2e17-hangzhou-c/$O; md5sum back.mp4 | tee rep/md5_back.txt
           fi
           git config user.name hark; git config user.email hark@users.noreply.github.com
-          git fetch -q origin s2e16-bj && git checkout -q -B rp origin/s2e16-bj 2>/dev/null || true
+          git fetch -q origin s2e17-hz && git checkout -q -B rp origin/s2e17-hz 2>/dev/null || true
           git sparse-checkout disable || true
-          git add -f rep && git commit -qm "s2e16-bj render report ${{ github.run_id }} [skip ci]" && git push origin HEAD:s2e16-bj
+          git add -f rep && git commit -qm "s2e17-hz render report ${{ github.run_id }} [skip ci]" && git push origin HEAD:s2e17-hz
           test ! -s rep/bad.txt
