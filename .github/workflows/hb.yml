@@ -1,17 +1,17 @@
-name: s2e26-sjz
+name: s2e27-hrb
 permissions:
   contents: write
   actions: read
 on:
   push:
-    branches: [s2e26-sjz]
-    paths: ['cc/**', '.github/workflows/sz.yml']
+    branches: [s2e27-hrb]
+    paths: ['cc/**', '.github/workflows/hb.yml']
 jobs:
   prep:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { ref: s2e26-sjz, sparse-checkout: "cc" }
+        with: { ref: s2e27-hrb, sparse-checkout: "cc" }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: |
@@ -41,10 +41,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ["0 215", "215 430", "430 644", "644 859", "859 1074", "1074 1289", "1289 1504", "1504 1718", "1718 1933", "1933 2148", "2148 2363", "2363 2578", "2578 2792", "2792 3007", "3007 3222", "3222 3437", "3437 3652", "3652 3866", "3866 4081", "4081 4296"]
+        job: ["0 211", "211 422", "422 633", "633 844", "844 1055", "1055 1266", "1266 1477", "1477 1688", "1688 1899", "1899 2110", "2110 2321", "2321 2532", "2532 2743", "2743 2954", "2954 3165", "3165 3376", "3376 3587", "3587 3798", "3798 4009", "4009 4220"]
     steps:
       - uses: actions/checkout@v4
-        with: { ref: s2e26-sjz, sparse-checkout: "cc\nfonts" }
+        with: { ref: s2e27-hrb, sparse-checkout: "cc\nfonts" }
       - uses: actions/download-artifact@v4
         with: { name: up, path: up }
       - uses: actions/setup-python@v5
@@ -73,7 +73,7 @@ jobs:
       B: https://github.com/qq1026496872-cmyk/zhanqianjun/releases/download
     steps:
       - uses: actions/checkout@v4
-        with: { ref: s2e26-sjz, sparse-checkout: "cc/narration.wav" }
+        with: { ref: s2e27-hrb, sparse-checkout: "cc/narration.wav" }
       - uses: actions/download-artifact@v4
         with: { pattern: seg-*, merge-multiple: true, path: segs }
       - uses: actions/download-artifact@v4
@@ -87,15 +87,15 @@ jobs:
           test $(ls segs/seg_*.mp4 | wc -l) = 20
           for f in $(ls segs/seg_*.mp4 | sort); do echo "file '$PWD/$f'"; done > list.txt
           ffmpeg -v error -f concat -safe 0 -i list.txt -c copy v.mp4
-          O=lishi3d_s2e26_shijiazhuang_C.mp4
+          O=lishi3d_s2e27_haerbin_C.mp4
           ffmpeg -v error -i v.mp4 -i cc/narration.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart $O
-          N2=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $O); echo outframes=$N2; test "$N2" = 4296
+          N2=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $O); echo outframes=$N2; test "$N2" = 4220
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of compact=p=0 $O | tee rep/probe.txt
           # 抖动检测（Farneback 光流，逐镜头）
           python - <<'PY'
           import subprocess,numpy as np,cv2,json
           W,H=180,320
-          p=subprocess.Popen(['ffmpeg','-v','error','-i','lishi3d_s2e26_shijiazhuang_C.mp4','-vf','scale=%d:%d,format=gray'%(W,H),'-f','rawvideo','-'],stdout=subprocess.PIPE)
+          p=subprocess.Popen(['ffmpeg','-v','error','-i','lishi3d_s2e27_haerbin_C.mp4','-vf','scale=%d:%d,format=gray'%(W,H),'-f','rawvideo','-'],stdout=subprocess.PIPE)
           prev=None; res=[]
           while True:
               b=p.stdout.read(W*H)
@@ -108,7 +108,7 @@ jobs:
           m=np.array(res)*6; sx,sy,ax,ay=m.T
           hp=lambda x,k=11: x-np.convolve(x,np.ones(k)/k,mode='same')
           J=np.hypot(hp(sx),hp(sy)); R=np.hypot(hp(ax-sx),hp(ay-sy))
-          cut=[('open', 0.0), ('b', 6.4), ('k2', 17.3), ('a', 29.4), ('k3', 43.1), ('c', 67.9), ('d', 89.1), ('k4', 102.1), ('i', 136.1)]
+          cut=[('open',0.0),('a',7.1),('b',20.1),('k2',38.2),('k3',59.0),('c',74.8),('d',98.8),('k4',113.4),('i',134.0)]
           N=len(sx); out=[]; bad=[]
           for i,(s,t0) in enumerate(cut):
               a=int(t0*30)+6; b=(int(cut[i+1][1]*30) if i+1<len(cut) else N)-6
@@ -121,16 +121,16 @@ jobs:
           print('BAD',bad)
           open('rep/bad.txt','w').write(' '.join(bad))
           PY
-          for t in 0 3 8 20 30 40 50 60 70 80 90 100 110 120 130 135 141; do ffmpeg -v error -ss $t -i $O -frames:v 1 -vf scale=240:-1 -y rep/t$(printf %03d $t).jpg; done
+          for t in 0 3 8 20 30 40 50 60 70 80 90 100 110 120 130 132 138; do ffmpeg -v error -ss $t -i $O -frames:v 1 -vf scale=240:-1 -y rep/t$(printf %03d $t).jpg; done
           ffmpeg -v error -pattern_type glob -i 'rep/t*.jpg' -vf tile=9x2 -frames:v 1 -y rep/sheet.jpg && rm rep/t*.jpg
           md5sum $O | tee rep/md5.txt
           if [ -s rep/bad.txt ]; then echo "motion check failed: $(cat rep/bad.txt)"; else
-            gh release create s2e26-shijiazhuang-c --repo $GITHUB_REPOSITORY --target main --latest=false \
-              --title "S2E26 石家庄 C" --notes "第二季第26集《石家庄》C 第一人称穿越版，143.185 秒，1080x1920。 MD5: $(cut -d' ' -f1 rep/md5.txt)" $O
-            sleep 5; curl -sfL -o back.mp4 $B/s2e26-shijiazhuang-c/$O; md5sum back.mp4 | tee rep/md5_back.txt
+            gh release create s2e27-haerbin-c --repo $GITHUB_REPOSITORY --target main --latest=false \
+              --title "S2E27 哈尔滨（C 第一人称穿越）" --notes "S2E27 哈尔滨 C版 140.7s 1080x1920 MD5: $(cut -d' ' -f1 rep/md5.txt)" $O
+            sleep 5; curl -sfL -o back.mp4 $B/s2e27-haerbin-c/$O; md5sum back.mp4 | tee rep/md5_back.txt
           fi
           git config user.name hark; git config user.email hark@users.noreply.github.com
-          git fetch -q origin s2e26-sjz && git checkout -q -B rp origin/s2e26-sjz 2>/dev/null || true
+          git fetch -q origin s2e27-hrb && git checkout -q -B rp origin/s2e27-hrb 2>/dev/null || true
           git sparse-checkout disable || true
-          git add -f rep && git commit -qm "s2e26-sjz render report ${{ github.run_id }} [skip ci]" && git push origin HEAD:s2e26-sjz
+          git add -f rep && git commit -qm "s2e27-hrb render report ${{ github.run_id }} [skip ci]" && git push origin HEAD:s2e27-hrb
           test ! -s rep/bad.txt
