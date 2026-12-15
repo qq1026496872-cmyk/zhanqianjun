@@ -1,0 +1,136 @@
+name: s2e19-cd
+permissions:
+  contents: write
+  actions: read
+on:
+  push:
+    branches: [s2e19-cd]
+    paths: ['cc/**', '.github/workflows/cd.yml']
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: s2e19-cd, sparse-checkout: "cc" }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          pip install -q numpy==2.2.6 opencv-python-headless pillow torch --extra-index-url https://download.pytorch.org/whl/cpu
+          pip install -q "transformers<5"
+          cd cc && POV_UP=$GITHUB_WORKSPACE/up python prep.py
+          python - <<'PY'
+          import cv2,numpy as np,os,glob
+          U=os.environ['GITHUB_WORKSPACE']+'/up/'
+          ns=sorted(f[:-8] for f in os.listdir(U) if f.endswith('_arm.png'))
+          tiles=[]
+          for n in ns:
+              o=cv2.imread(U+n+'_o768.png'); a=cv2.imread(U+n+'_arm.png',0); c=cv2.imread(U+n+'_c768.png')
+              ov=o.copy(); ov[a>127]=(0.5*ov[a>127]+[0,0,127]).astype(np.uint8)
+              t=np.hstack([cv2.resize(ov,(192,344)),cv2.resize(c,(192,344))]); cv2.putText(t,n,(6,24),0,0.8,(0,255,255),2); tiles.append(t)
+          rows=[np.hstack(tiles[i:i+5]+[np.zeros_like(tiles[0])]*(5-len(tiles[i:i+5]))) for i in range(0,len(tiles),5)]
+          os.makedirs(os.environ['GITHUB_WORKSPACE']+'/rep',exist_ok=True)
+          cv2.imwrite(os.environ['GITHUB_WORKSPACE']+'/rep/arm_masks.jpg',np.vstack(rows),[cv2.IMWRITE_JPEG_QUALITY,80])
+          PY
+      - uses: actions/upload-artifact@v4
+        with: { name: up, path: up/ }
+      - uses: actions/upload-artifact@v4
+        with: { name: rep-prep, path: rep/ }
+  r:
+    needs: prep
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ["0 211", "211 421", "421 632", "632 843", "843 1053", "1053 1264", "1264 1475", "1475 1685", "1685 1896", "1896 2106", "2106 2317", "2317 2528", "2528 2738", "2738 2949", "2949 3160", "3160 3370", "3370 3581", "3581 3792", "3792 4002", "4002 4213"]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: s2e19-cd, sparse-checkout: "cc\nfonts" }
+      - uses: actions/download-artifact@v4
+        with: { name: up, path: up }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          pip install -q numpy==2.2.6 opencv-python-headless pillow
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
+          export POV_FONTS=$PWD/fonts/ POV_UP=$PWD/up
+          mkdir -p out; set -- ${{ matrix.job }}
+          cd cc
+          m=$(( ($1 + $2) / 2 ))
+          ( python pov.py seq $1 $m /tmp/fr > /tmp/log1.txt 2>&1; echo $? > /tmp/rc1 ) &
+          ( python pov.py seq $m $2 /tmp/fr > /tmp/log2.txt 2>&1; echo $? > /tmp/rc2 ) &
+          wait
+          tail -n 5 /tmp/log1.txt; tail -n 5 /tmp/log2.txt
+          test "$(cat /tmp/rc1)" = 0 && test "$(cat /tmp/rc2)" = 0
+          test $(ls /tmp/fr | wc -l) = $(( $2 - $1 ))
+          ffmpeg -loglevel error -framerate 30 -start_number $1 -i /tmp/fr/%05d.png -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -g 30 -x264-params keyint=30:min-keyint=30 ../out/seg_$(printf %05d $1).mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: "seg-${{ strategy.job-index }}", path: out/ }
+  mux:
+    needs: r
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      B: https://github.com/qq1026496872-cmyk/zhanqianjun/releases/download
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: s2e19-cd, sparse-checkout: "cc/narration.wav" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: seg-*, merge-multiple: true, path: segs }
+      - uses: actions/download-artifact@v4
+        with: { name: rep-prep, path: rep }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          set -e
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
+          pip install -q numpy==2.2.6 opencv-python-headless
+          test $(ls segs/seg_*.mp4 | wc -l) = 20
+          for f in $(ls segs/seg_*.mp4 | sort); do echo "file '$PWD/$f'"; done > list.txt
+          ffmpeg -v error -f concat -safe 0 -i list.txt -c copy v.mp4
+          O=lishi3d_s2e19_chengdu_C.mp4
+          ffmpeg -v error -i v.mp4 -i cc/narration.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart $O
+          N2=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $O); echo outframes=$N2; test "$N2" = 4213
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of compact=p=0 $O | tee rep/probe.txt
+          # 抖动检测（Farneback 光流，逐镜头）
+          python - <<'PY'
+          import subprocess,numpy as np,cv2,json
+          W,H=180,320
+          p=subprocess.Popen(['ffmpeg','-v','error','-i','lishi3d_s2e19_chengdu_C.mp4','-vf','scale=%d:%d,format=gray'%(W,H),'-f','rawvideo','-'],stdout=subprocess.PIPE)
+          prev=None; res=[]
+          while True:
+              b=p.stdout.read(W*H)
+              if len(b)<W*H: break
+              g=np.frombuffer(b,np.uint8).reshape(H,W)
+              if prev is None: res.append((0,0,0,0)); prev=g; continue
+              fl=cv2.calcOpticalFlowFarneback(prev,g,None,0.5,3,15,3,5,1.2,0)
+              sc=fl[int(H*.30):int(H*.55),int(W*.1):int(W*.9)].reshape(-1,2); arm=fl[int(H*.78):int(H*.98),int(W*.65):int(W*.98)].reshape(-1,2)
+              ms=np.median(sc,0); ma=np.median(arm,0); res.append((ms[0],ms[1],ma[0],ma[1])); prev=g
+          m=np.array(res)*6; sx,sy,ax,ay=m.T
+          hp=lambda x,k=11: x-np.convolve(x,np.ones(k)/k,mode='same')
+          J=np.hypot(hp(sx),hp(sy)); R=np.hypot(hp(ax-sx),hp(ay-sy))
+          cut=[('open', 0.0), ('a', 14.4), ('k2', 34.0), ('k3', 55.0), ('b', 74.2), ('c', 87.6), ('d', 100.7), ('k4', 114.2), ('i', 134.0)]
+          N=len(sx); out=[]; bad=[]
+          for i,(s,t0) in enumerate(cut):
+              a=int(t0*30)+6; b=(int(cut[i+1][1]*30) if i+1<len(cut) else N)-6
+              idx=np.arange(a,b)
+              j=float(np.sqrt(np.mean(J[idx]**2))); r=float(np.sqrt(np.mean(R[idx]**2))); pk=float(np.percentile(J[idx],99))
+              out.append(dict(shot=s,t0=t0,scene_jit=round(j,3),arm_rel=round(r,3),p99=round(pk,3)))
+              if j>0.25 or r>0.25 or pk>1.0: bad.append(s)
+          for o in out: print(o)
+          json.dump(dict(shots=out,bad=bad),open('rep/motion.json','w'),indent=1)
+          print('BAD',bad)
+          open('rep/bad.txt','w').write(' '.join(bad))
+          PY
+          for t in 0 3 8 20 30 40 50 60 70 80 90 100 110 120 130 132 138; do ffmpeg -v error -ss $t -i $O -frames:v 1 -vf scale=240:-1 -y rep/t$(printf %03d $t).jpg; done
+          ffmpeg -v error -pattern_type glob -i 'rep/t*.jpg' -vf tile=9x2 -frames:v 1 -y rep/sheet.jpg && rm rep/t*.jpg
+          md5sum $O | tee rep/md5.txt
+          if [ -s rep/bad.txt ]; then echo "motion check failed: $(cat rep/bad.txt)"; else
+            gh release create s2e19-chengdu-c --repo $GITHUB_REPOSITORY --target main --latest=false \
+              --title "S2E19 成都 C（第一人称穿越）" --notes "第二季第19集《成都》C版整片，1080x1920，约140.4秒。 MD5: $(cut -d' ' -f1 rep/md5.txt)" $O
+            sleep 5; curl -sfL -o back.mp4 $B/s2e19-chengdu-c/$O; md5sum back.mp4 | tee rep/md5_back.txt
+          fi
+          git config user.name hark; git config user.email hark@users.noreply.github.com
+          git fetch -q origin s2e19-cd && git checkout -q -B rp origin/s2e19-cd 2>/dev/null || true
+          git sparse-checkout disable || true
+          git add -f rep && git commit -qm "s2e19-cd render report ${{ github.run_id }} [skip ci]" && git push origin HEAD:s2e19-cd
+          test ! -s rep/bad.txt
