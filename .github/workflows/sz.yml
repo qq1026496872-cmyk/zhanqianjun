@@ -108,7 +108,7 @@ jobs:
           m=np.array(res)*6; sx,sy,ax,ay=m.T
           hp=lambda x,k=11: x-np.convolve(x,np.ones(k)/k,mode='same')
           J=np.hypot(hp(sx),hp(sy)); R=np.hypot(hp(ax-sx),hp(ay-sy))
-          cut=[["open", 0, 192], ["b", 192, 518], ["k2", 518, 883], ["a", 883, 1294], ["k3", 1294, 2037], ["c", 2037, 2674], ["d", 2674, 3062], ["k4", 3062, 4084], ["i", 4084, 4296]]
+          cut=[('open', 0.0), ('b', 6.4), ('k2', 17.3), ('a', 29.4), ('k3', 43.1), ('c', 67.9), ('d', 89.1), ('k4', 102.1), ('i', 136.1)]
           N=len(sx); out=[]; bad=[]
           for i,(s,t0) in enumerate(cut):
               a=int(t0*30)+6; b=(int(cut[i+1][1]*30) if i+1<len(cut) else N)-6
