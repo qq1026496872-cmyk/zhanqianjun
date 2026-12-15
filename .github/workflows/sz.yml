@@ -5,7 +5,7 @@ permissions:
 on:
   push:
     branches: [s2e26-sjz]
-    paths: ['cc/**', '.github/workflows/sz']
+    paths: ['cc/**', '.github/workflows/sz.yml']
 jobs:
   prep:
     runs-on: ubuntu-latest
