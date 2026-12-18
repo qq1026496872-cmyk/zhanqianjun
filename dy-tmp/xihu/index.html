@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>穿越西湖千年</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0d1a1f;color:#f6f1e7;font-family:"PingFang SC","Noto Serif SC","Songti SC",serif}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;overflow:hidden}
+.screen.on{display:flex}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center top;transition:opacity .5s}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,20,24,.55) 0%,rgba(8,20,24,0) 30%,rgba(8,20,24,0) 45%,rgba(8,20,24,.88) 72%,rgba(8,20,24,.96) 100%)}
+.top{position:relative;padding:22px 20px 0}
+.era{display:inline-block;font-size:13px;letter-spacing:2px;padding:4px 10px;border:1px solid rgba(246,241,231,.6);border-radius:2px;background:rgba(0,0,0,.25)}
+h1{font-size:34px;font-weight:900;letter-spacing:4px;margin-top:10px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.hook{font-size:16px;margin-top:8px;line-height:1.5;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.bottom{position:relative;margin-top:auto;padding:0 20px 26px}
+.q{font-size:20px;font-weight:700;margin-bottom:14px;line-height:1.4}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{border:1px solid rgba(246,241,231,.55);background:rgba(246,241,231,.08);color:#f6f1e7;font-size:16px;padding:13px 14px;border-radius:6px;text-align:left;font-family:inherit;transition:transform .15s,background .25s}
+.opt:active{transform:scale(.97)}
+.opt.right{background:#2f7d6d;border-color:#7fd1bd}
+.opt.wrong{background:rgba(160,50,40,.55);border-color:#e39b8f}
+.reveal{display:none;margin-top:14px;font-size:15px;line-height:1.65;background:rgba(0,0,0,.35);padding:12px 14px;border-left:3px solid #d8b56a;animation:up .35s ease}
+.reveal.on{display:block}
+.reveal b{color:#e8c77a}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cta{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:6px;background:linear-gradient(90deg,#d8b56a,#f0d99a);color:#2a1d08;font-size:17px;font-weight:800;letter-spacing:2px;font-family:inherit}
+.cta.ghost{background:transparent;border:1px solid #d8b56a;color:#f0d99a}
+.prog{position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.15)}
+.prog i{display:block;height:100%;background:#d8b56a;transition:width .4s}
+.body{font-size:16px;line-height:1.75}
+.body p{margin-bottom:8px}
+.fact{margin-top:10px;font-size:14px;color:#cfe3dc;background:rgba(47,125,109,.25);padding:10px 12px;border-radius:4px}
+.flip{margin-top:10px;padding:12px;border:1px dashed #d8b56a;border-radius:6px;font-size:15px;text-align:center}
+.flip .ans{display:none;text-align:left;line-height:1.6}
+.flip.on .tip{display:none}.flip.on .ans{display:block}
+.nav{display:flex;gap:10px;margin-top:14px}
+.nav button{flex:1}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:12px}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}
+.dots i.on{background:#d8b56a}
+.result{font-size:26px;font-weight:900;color:#f0d99a;margin:6px 0 8px;letter-spacing:2px}
+.small{font-size:12px;opacity:.7;margin-top:12px;line-height:1.5}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.15);margin:4px 0 10px;overflow:hidden}
+.bar i{display:block;height:100%;background:#d8b56a;width:0;transition:width .8s}
+.row{display:flex;justify-content:space-between;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- 卡面 -->
+<section class="screen on" id="s-card">
+  <div class="bg" style="background-image:url(assets/00_cover_xihu.jpg)"></div>
+  <div class="shade"></div>
+  <div class="top">
+    <span class="era">互动科普 · 1200 年</span>
+    <h1>穿越西湖千年</h1>
+    <div class="hook">西湖不是天生的——它是杭州人挖了一千多年，才挖出来的。</div>
+  </div>
+  <div class="bottom">
+    <div class="q">先猜一猜：西湖是天然形成的湖吗？</div>
+    <div class="opts" id="q0">
+      <button class="opt" data-ok="0">A. 是，天生就在那儿</button>
+      <button class="opt" data-ok="1">B. 不全是，靠人一代代挖出来</button>
+    </div>
+    <div class="reveal" id="r0">
+      <b>答案 B。</b>这里原是钱塘江边的浅海湾，泥沙隔出了湖；可湖浅易淤，从唐到宋，历代都在清淤，不挖早就成了田。
+    </div>
+    <button class="cta" id="go" style="display:none">开始穿越 →</button>
+  </div>
+</section>
+
+<!-- 落地页：时间轴 -->
+<section class="screen" id="s-tour">
+  <div class="prog"><i id="pg"></i></div>
+  <div class="bg" id="tbg"></div>
+  <div class="shade"></div>
+  <div class="top"><span class="era" id="tera"></span><h1 id="ttitle" style="font-size:30px"></h1></div>
+  <div class="bottom">
+    <div class="body" id="tbody"></div>
+    <div id="tinter"></div>
+    <div class="nav">
+      <button class="cta ghost" id="prev">← 上一站</button>
+      <button class="cta" id="next">下一站 →</button>
+    </div>
+    <div class="dots" id="dots"></div>
+  </div>
+</section>
+
+<!-- 站队 + 结果 -->
+<section class="screen" id="s-end">
+  <div class="bg" style="background-image:url(assets/07_today.jpg)"></div>
+  <div class="shade"></div>
+  <div class="top"><span class="era">终点 · 站队</span><h1 style="font-size:28px">如果能穿越，你站在哪一刻的西湖？</h1></div>
+  <div class="bottom">
+    <div class="opts" id="pick">
+      <button class="opt" data-k="0">唐 · 看白居易修堤蓄水</button>
+      <button class="opt" data-k="1">北宋 · 跟苏东坡挖泥筑苏堤</button>
+      <button class="opt" data-k="2">南宋 · 逛临安、赏西湖十景</button>
+      <button class="opt" data-k="3">今天 · 世界遗产里慢慢走</button>
+    </div>
+    <div id="res" style="display:none">
+      <div class="result" id="rtitle"></div>
+      <div class="body" id="rtext" style="font-size:15px"></div>
+      <div id="bars" style="margin-top:10px"></div>
+      <button class="cta" id="share">分享给想去杭州的朋友</button>
+      <button class="cta ghost" id="fav">⭐ 收藏这张卡，去西湖时按图穿越</button>
+      <button class="cta ghost" id="again" style="margin-top:10px">再穿越一次</button>
+      <div class="small">你答对了 <span id="score">0</span>/3 题。· 出品：阿衡 · 历史科普</div>
+    </div>
+  </div>
+</section>
+
+<script>
+var score=0;
+function quiz(boxId,revId,onDone){
+  var box=document.getElementById(boxId),done=false;
+  box.querySelectorAll('.opt').forEach(function(b){
+    b.onclick=function(){
+      if(done)return;done=true;
+      var ok=b.dataset.ok==='1';
+      if(ok)score++;
+      box.querySelectorAll('.opt').forEach(function(x){if(x.dataset.ok==='1')x.classList.add('right');});
+      if(!ok)b.classList.add('wrong');
+      document.getElementById(revId).classList.add('on');
+      onDone&&onDone();
+    };
+  });
+}
+quiz('q0','r0',function(){document.getElementById('go').style.display='block';});
+document.getElementById('go').onclick=function(){show('s-tour');render(0);};
+
+var stops=[
+ {img:'01_tang_baidi.jpg',era:'第1站 · 唐 · 约公元822年',title:'白居易修堤',
+  body:'<p>白居易来杭州当刺史，修堤蓄水，旱时放水灌田。</p><p>他还写过：“未能抛得杭州去，一半勾留是此湖。”</p>',
+  inter:{type:'quiz',q:'今天湖上的“白堤”，是白居易修的那一条吗？',opts:[['是，就是他修的',0],['不是，只是用他的名字纪念',1]],ans:'<b>不是。</b>白居易修的那条堤早已不存；今天的白堤原叫白沙堤，后人为纪念他才叫“白堤”。'}},
+ {img:'02_wuyue_leifeng.jpg',era:'第2站 · 五代 · 吴越国',title:'雷峰塔与撩湖兵',
+  body:'<p>吴越国专门养了一支上千人的“撩湖兵”，常年清淤。</p><p>湖边的雷峰塔也是吴越国时建的。</p>',
+  inter:{type:'flip',tip:'翻开看：雷峰塔后来怎么了？',ans:'它在 <b>1924 年</b>轰然倒塌；你今天看到的雷峰塔，是 <b>2002 年</b>重建的。'}},
+ {img:'03_song_sudi.jpg',era:'第3站 · 北宋 · 1090年',title:'苏东坡挖出一条苏堤',
+  body:'<p>湖面快一半被水草和葑田占了。苏东坡上书：再不挖，二十年后就没有西湖了。</p><p>他立了三座石塔，塔内不许种菱——这就是“三潭印月”的由来。</p>',
+  inter:{type:'quiz',q:'南北近 3 公里的苏堤，是用什么堆起来的？',opts:[['山上运来的石头',0],['从湖底挖出的淤泥和葑草',1],['拆旧城墙的砖',0]],ans:'<b>湖底的淤泥和葑草。</b>一边清淤，一边筑堤，一举两得；堤上还有六座桥。'}},
+ {img:'04_nansong_linan.jpg',era:'第4站 · 南宋 · 临安',title:'当时世界数一数二的大城',
+  body:'<p>南宋定都杭州，改名临安，一百多年里是当时世界上数一数二的大城市。</p><p>据学者估算，人口一度超过百万。</p>',
+  inter:{type:'flip',tip:'翻开看：“西湖十景”是什么时候定的？',ans:'苏堤春晓、断桥残雪、三潭印月、雷峰夕照……这些名字，都是 <b>南宋</b>时定下来的。'}},
+ {img:'05_duanqiao_snow.jpg',era:'第5站 · 断桥',title:'断桥不断',
+  body:'<p>“断桥残雪”是西湖十景之一。</p><p>传说里，白娘子和许仙就在断桥相遇——桥没断，雪后桥面阳面先化，远看像断了一截。</p>',
+  inter:{type:'flip',tip:'翻开看：断桥为什么叫“断”？',ans:'说法不一：一说孤山路到此而断，一说雪后桥阳面先化，远望似断。桥本身<b>从没断过</b>。'}},
+ {img:'06_yuewang.jpg',era:'第6站 · 栖霞岭下',title:'岳王庙',
+  body:'<p>西湖北岸栖霞岭下的岳王庙，纪念南宋名将岳飞，始建于南宋嘉定十四年（1221年）。</p><p>“青山有幸”四个字，说的就是这里。</p>',
+  inter:null},
+ {img:'07_today.jpg',era:'第7站 · 2011年',title:'一片淤泥滩，成了世界遗产',
+  body:'<p>2011 年，“杭州西湖文化景观”列入世界遗产名录。</p><p>三面云山一面城——别的城靠城墙，杭州靠一个湖。</p>',
+  inter:null}
+];
+var cur=0;
+function render(i){
+  cur=i;var s=stops[i];
+  document.getElementById('tbg').style.backgroundImage='url(assets/'+s.img+')';
+  document.getElementById('tera').textContent=s.era;
+  document.getElementById('ttitle').textContent=s.title;
+  document.getElementById('tbody').innerHTML=s.body;
+  document.getElementById('pg').style.width=((i+1)/stops.length*100)+'%';
+  var t=document.getElementById('tinter');t.innerHTML='';
+  if(s.inter&&s.inter.type==='quiz'){
+    var h='<div class="q" style="font-size:17px;margin:8px 0 10px">'+s.inter.q+'</div><div class="opts" id="qi">';
+    s.inter.opts.forEach(function(o){h+='<button class="opt" data-ok="'+o[1]+'">'+o[0]+'</button>';});
+    h+='</div><div class="reveal" id="ri">'+s.inter.ans+'</div>';t.innerHTML=h;
+    if(s.answered){t.querySelectorAll('.opt').forEach(function(x){if(x.dataset.ok==='1')x.classList.add('right');});document.getElementById('ri').classList.add('on');}
+    else quiz('qi','ri',function(){s.answered=true;});
+  }else if(s.inter&&s.inter.type==='flip'){
+    t.innerHTML='<div class="flip" id="fl"><div class="tip">'+s.inter.tip+'</div><div class="ans">'+s.inter.ans+'</div></div>';
+    document.getElementById('fl').onclick=function(){this.classList.add('on');};
+  }
+  document.getElementById('prev').style.visibility=i?'visible':'hidden';
+  document.getElementById('next').textContent=i===stops.length-1?'到终点站队 →':'下一站 →';
+  var d='';for(var k=0;k<stops.length;k++)d+='<i class="'+(k===i?'on':'')+'"></i>';
+  document.getElementById('dots').innerHTML=d;
+}
+document.getElementById('prev').onclick=function(){if(cur>0)render(cur-1);};
+document.getElementById('next').onclick=function(){if(cur<stops.length-1)render(cur+1);else show('s-end');};
+
+var types=[
+ ['水利派·唐','你看重的是“先把日子过好”。白居易修堤为的是灌田——西湖最早是一项民生工程。'],
+ ['实干派·北宋','你是动手型的人。苏东坡把清出的淤泥变成一条堤，九百多年后人们还在上面散步。'],
+ ['繁华派·南宋','你爱烟火气。西湖十景的名字，就是在那座百万人口的临安城里叫出来的。'],
+ ['漫游派·今天','你懂得享受成果。一千多年的挖湖接力，最后交到了你手上。']
+];
+var seed=[31,34,23,12];
+document.querySelectorAll('#pick .opt').forEach(function(b){
+  b.onclick=function(){
+    var k=+b.dataset.k;b.classList.add('right');
+    document.getElementById('pick').style.display='none';
+    document.getElementById('res').style.display='block';
+    document.getElementById('rtitle').textContent='你是「'+types[k][0]+'」游客';
+    document.getElementById('rtext').textContent=types[k][1];
+    document.getElementById('score').textContent=score;
+    var names=['唐','北宋','南宋','今天'],h='<div class="small" style="margin:0 0 6px">大家的选择（示意，上线后接投票数据）</div>';
+    names.forEach(function(n,i){h+='<div class="row"><span>'+n+'</span><span>'+seed[i]+'%</span></div><div class="bar"><i data-w="'+seed[i]+'"></i></div>';});
+    var bars=document.getElementById('bars');bars.innerHTML=h;
+    setTimeout(function(){bars.querySelectorAll('.bar i').forEach(function(x){x.style.width=x.dataset.w+'%';});},50);
+  };
+});
+document.getElementById('share').onclick=function(){alert('上线版：调用抖音分享能力，分享这张兴趣卡给好友');};
+document.getElementById('fav').onclick=function(){alert('上线版：引导点击右上角 ⭐ 收藏');};
+document.getElementById('again').onclick=function(){score=0;stops.forEach(function(s){s.answered=false;});location.reload();};
+function show(id){document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('on');});document.getElementById(id).classList.add('on');}
+</script>
+</body>
+</html>
