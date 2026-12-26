@@ -1,0 +1,81 @@
+{
+ "title": "亚马逊开放AI购物推荐却守住结账：AI代购谁说了算？",
+ "blocks": [
+  {
+   "kind": "text",
+   "text": "大家好，我是世界观察员小颜。今天说个有意思的商业新闻：你让AI助手帮你逛街，它能不能直接在亚马逊下单？"
+  },
+  {
+   "kind": "text",
+   "text": "据亚马逊官网12月21日发布的消息，亚马逊与个人AI助手Instinct合作，美国用户通过iMessage和RCS短信与Instinct聊天时，Instinct可以借助亚马逊的“Alexa for Shopping”，推荐亚马逊商店里的商品。用户不用额外设置，也不用绑定亚马逊账号。"
+  },
+  {
+   "kind": "image",
+   "file": "20261226-amazonai_1.jpg"
+  },
+  {
+   "kind": "text",
+   "text": "图：手机上的短信聊天界面，用作示意。摄影/图片：StockyPics，许可：CC0，来自Wikimedia Commons"
+  },
+  {
+   "kind": "text",
+   "text": "背景：重点在“最后一步”"
+  },
+  {
+   "kind": "text",
+   "text": "按亚马逊的说法，如果用户想深入研究商品、比价或下单，需要点链接，回到亚马逊的App或网站，在登录亚马逊账号后完成购买。TechCrunch的报道也强调，这笔合作的条款没有公开，Instinct负责“推荐”，结账仍留在亚马逊。TechCrunch还提到，亚马逊今年9月曾屏蔽Meta的AI智能体Muse，至今没有和Meta达成协议。"
+  },
+  {
+   "kind": "image",
+   "file": "20261226-amazonai_2.jpg"
+  },
+  {
+   "kind": "text",
+   "text": "图：亚马逊的包装纸箱。摄影/图片：David，许可：公有领域，来自Wikimedia Commons"
+  },
+  {
+   "kind": "text",
+   "text": "支持者的三个看法"
+  },
+  {
+   "kind": "text",
+   "text": "第一，对用户方便：不用装一堆App，在聊天里就能得到推荐。第二，对亚马逊安全：商品推荐来自自家系统，价格、库存、规则都在自己手里。第三，对AI公司务实：有了正规渠道，总比被直接拦在门外强。"
+  },
+  {
+   "kind": "text",
+   "text": "质疑者的三个担心"
+  },
+  {
+   "kind": "text",
+   "text": "第一，TechCrunch指出，用户可能会觉得不够顺手，因为真正要做事时，还得换到另一个助手。第二，TechCrunch直言，亚马逊本质上是把Instinct当作引流渠道：你在别处聊，最后还是到亚马逊买。第三，推荐内容怎么排序，有没有商业因素，用户不一定能看明白。这一点我没有看到官方细节，属于需要关注的问题，而不是结论。"
+  },
+  {
+   "kind": "text",
+   "text": "跟我们有什么关系"
+  },
+  {
+   "kind": "text",
+   "text": "国内的朋友早就习惯“微信里下单、小程序结账”了。这件事的本质，是一道很熟悉的题：入口在谁手里，钱就流向谁。以后AI助手越来越多，你让它“帮我买一双跑鞋”，它到底替谁服务，值得多留个心眼。"
+  },
+  {
+   "kind": "text",
+   "text": "小颜的看法"
+  },
+  {
+   "kind": "text",
+   "text": "我的看法是：这是一场“请客不请到底”的合作。亚马逊把大门开了一条缝，却把收银台牢牢看住。从生意角度不奇怪，俗话说“肥水不流外人田”。但对用户来说，关键是透明：推荐是怎么来的，有没有广告，最好说得明明白白。AI帮我们省时间，不该顺手把我们的选择权也省掉。"
+  },
+  {
+   "kind": "text",
+   "text": "小颜想问你：让AI替你挑东西，你更愿意它“只推荐、你自己下单”，还是“推荐加自动下单”？"
+  },
+  {
+   "kind": "text",
+   "text": "本文仅为对公开商业新闻的解读，不构成投资建议。"
+  },
+  {
+   "kind": "text",
+   "text": "信息来源：亚马逊官网《Amazon and Instinct partner to make agentic shopping easier》（2026年12月21日）；TechCrunch《AI agent Instinct now lets you browse Amazon, but you’ll need to use Alexa to check out》（2026年12月21日）；Wikimedia Commons图片（作者StockyPics，CC0；David，公有领域）。"
+  }
+ ]
+}
