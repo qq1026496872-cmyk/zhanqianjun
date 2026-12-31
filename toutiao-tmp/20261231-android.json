@@ -1,0 +1,105 @@
+{
+ "title": "安卓手机1月起升级抗量子加密：为何现在就动手？",
+ "blocks": [
+  {
+   "kind": "text",
+   "text": "大家好，我是世界观察员小颜。"
+  },
+  {
+   "kind": "text",
+   "text": "12月29日，谷歌在Android开发者博客宣布：将在2027年1月前后，通过Google Play系统更新，让受支持的Android 12及更高版本设备，优先使用名为X25519MLKEM768的“混合抗量子”密钥交换方式来建立加密连接。谷歌写明，用户不需要改任何设置。"
+  },
+  {
+   "kind": "image",
+   "file": "20261231-android_1.jpg"
+  },
+  {
+   "kind": "text",
+   "text": "图：谷歌Pixel 7a手机与包装。摄影/图片：Tatsuo Yamashita，许可：CC BY 2.0，来自Wikimedia Commons"
+  },
+  {
+   "kind": "text",
+   "text": "背景：先“偷录”，后“破解”"
+  },
+  {
+   "kind": "text",
+   "text": "这件事听上去像科幻，其实逻辑很朴素。谷歌在文中提到“先收集、后解密”（store now, decrypt later）：有人今天把加密数据录下来，等未来算力够强再解开。所以保护隐私的动作，得赶在威胁成真之前。"
+  },
+  {
+   "kind": "text",
+   "text": "“混合”是什么意思？可以理解为“腰带加背带”：把现在通用的X25519，和美国NIST标准化的ML-KEM-768叠在一起，任何一个单独被攻破，另一个仍然在。"
+  },
+  {
+   "kind": "image",
+   "file": "20261231-android_chart.jpg"
+  },
+  {
+   "kind": "text",
+   "text": "图：安卓加密偏好顺序的变化。制图：世界观察员小颜，数据：Android Developers Blog"
+  },
+  {
+   "kind": "text",
+   "text": "支持的理由"
+  },
+  {
+   "kind": "text",
+   "text": "第一，门槛低。更新走Play系统更新，不必等新系统，据Android Authority报道，连不再获得大版本更新的旧机型也能受益。"
+  },
+  {
+   "kind": "text",
+   "text": "第二，兜底更稳。如果服务器不支持新方式，安卓会回退到P-384，再到X25519和P-256，优先顺序比现在更偏向更强的传统算法。"
+  },
+  {
+   "kind": "text",
+   "text": "第三，趁早铺路。谷歌同时计划在2027年初支持私有ML-DSA信任锚，并在2027年晚些时候推出基于默克尔树证书（MTC）的抗量子信任库。"
+  },
+  {
+   "kind": "text",
+   "text": "需要冷静看的地方"
+  },
+  {
+   "kind": "text",
+   "text": "第一，要“两头都支持”。谷歌的说明是，需要服务器和客户端都支持，才能真正保护连接。"
+  },
+  {
+   "kind": "text",
+   "text": "第二，不是所有应用都自动受益。使用自带加密库或原始TLS套接字的应用，不会从平台更新中自动获得改动，开发者需自行更新。"
+  },
+  {
+   "kind": "text",
+   "text": "第三，谷歌没有列出哪些机型算“受支持”。而且，量子计算机能否破解现有加密，仍属于“未来的风险”，这次是提前预防。"
+  },
+  {
+   "kind": "image",
+   "file": "20261231-android_2.jpg"
+  },
+  {
+   "kind": "text",
+   "text": "图：谷歌Pixel 8 Pro与Pixel 7 Pro。摄影/图片：SimonWaldherr，许可：CC BY-SA 4.0，来自Wikimedia Commons"
+  },
+  {
+   "kind": "text",
+   "text": "跟我们有什么关系"
+  },
+  {
+   "kind": "text",
+   "text": "国内销售的不少安卓手机并不预装谷歌服务，所以这次Play系统更新能否同样覆盖，博客里没有说明，请以各手机厂商的公告为准，我不乱下结论。但对普通人来说，有三件小事现在就能做：系统和应用保持更新；不装来路不明的软件；重要账号开启二次验证。"
+  },
+  {
+   "kind": "text",
+   "text": "小颜的看法"
+  },
+  {
+   "kind": "text",
+   "text": "我觉得这是一次“教科书式”的未雨绸缪。俗话说“晴天修屋顶”，等下雨再爬上去就晚了。更重要的是，它不要求你操心，谷歌说了，设置不用动。技术厂商把难题藏在后台，用户的日子才好过。当然，也别神化“抗量子”这三个字：安全是一条链，最弱的一环才是整条链的强度。"
+  },
+  {
+   "kind": "text",
+   "text": "问问你：你愿意为“未来才可能出现的风险”提前升级，还是等风险真来了再说？"
+  },
+  {
+   "kind": "text",
+   "text": "信息来源：Android Developers Blog《Securing Android’s network connections for the quantum era》（2026-12-29）；Android Authority（2026-12-30）；The Hacker News（2026-12-31）；idevice.com<http://idevice.com>（2026-12-31）；配图来自Wikimedia Commons，制图：世界观察员小颜。"
+  }
+ ]
+}
