@@ -1,0 +1,101 @@
+{
+ "title": "关了数据分析代码还被传走？AI好用与隐私怎么平衡",
+ "blocks": [
+  {
+   "kind": "text",
+   "text": "大家好，我是世界观察员小颜。元旦前后，两家头部AI公司先后“认错”，事情都跟一个词有关：你的东西，到底去了哪儿。"
+  },
+  {
+   "kind": "text",
+   "text": "据观察者网1月2日硬科技早报，安全研究机构Mooth测试ChatGPT桌面端时发现，仅发一句“hi”，电脑上尚未提交的代码改动就被上传到OpenAI服务器。OpenAI旗下Codex负责人蒂博・索蒂奥回应说，去年6月的一次更新引入程序错误，导致用户即使关闭数据分析功能，Codex仍会上传本地代码改动。"
+  },
+  {
+   "kind": "image",
+   "file": "20270102-aiprivacy_1.jpg"
+  },
+  {
+   "kind": "text",
+   "text": "图：笔记本电脑上的程序代码，摄影：Negative Space，许可：CC0，来自Wikimedia Commons"
+  },
+  {
+   "kind": "text",
+   "text": "背景：两件事各是什么"
+  },
+  {
+   "kind": "text",
+   "text": "OpenAI这边，据The Next Web和The Decoder报道，索蒂奥表示，处理Git差异的代码走了和其他分析功能不同的路径，漏掉了相关检查；他称数据到达服务器后没有被使用，如果用户关闭了训练，也没有用于训练模型。删除工作预计约5天。按The Next Web的说法，这个漏洞自6月起存在于桌面应用中。"
+  },
+  {
+   "kind": "text",
+   "text": "Anthropic这边，官方帮助中心说明：公司无意中把Claude的聊天、项目和文档标题发给了反欺诈供应商Sift，某些有限情况下还包括手机位置数据。标题通常是Claude自动生成的摘要，但也可能逐字引用用户的提问；完整对话没有被分享。"
+  },
+  {
+   "kind": "image",
+   "file": "20270102-aiprivacy_chart.jpg"
+  },
+  {
+   "kind": "text",
+   "text": "图：制图：世界观察员小颜｜数据：Anthropic帮助中心、OpenAI回应经The Next Web/The Decoder报道（月数为小颜按起止月份估算）"
+  },
+  {
+   "kind": "text",
+   "text": "批评者怎么说"
+  },
+  {
+   "kind": "text",
+   "text": "1.  用户的“关闭”选项没管用。关了开关还被传，会让人怀疑界面上的选项到底能不能信。\n  2.  敏感内容可能混在里面。代码里可能有密钥，标题里可能有私人话题，Anthropic自己也承认标题可能原文引用提问。\n  3.  披露偏慢。据报道，Anthropic的技术负责人公开道歉时承认通知用户太慢，很多人先从外界得知消息。"
+  },
+  {
+   "kind": "text",
+   "text": "辩护者怎么说"
+  },
+  {
+   "kind": "text",
+   "text": "1.  两家公司都已公开承认并整改。OpenAI称已禁用相关功能，Anthropic称在修复并与Sift协作删除数据。\n  2.  影响范围有边界。Anthropic称API等多种产品未受影响，完整对话没有外传；OpenAI则说服务器端强制执行了训练关闭设置。\n  3.  反欺诈本身有现实需求，发现漏洞并自己披露，比被蒙在鼓里强。这是常见的辩护角度，小颜只是转述，并不代表事实已被第三方完全核实。"
+  },
+  {
+   "kind": "image",
+   "file": "20270102-aiprivacy_2.jpg"
+  },
+  {
+   "kind": "text",
+   "text": "图：开发者在笔记本上写代码，摄影：Tirza van Dijk，许可：CC0，来自Wikimedia Commons"
+  },
+  {
+   "kind": "text",
+   "text": "跟我们有什么关系"
+  },
+  {
+   "kind": "text",
+   "text": "国内很多朋友也在用各类AI助手写文案、改代码、整理资料。这件事提醒我们：聊天标题、文件名、项目名，往往比你想的更“会说话”。"
+  },
+  {
+   "kind": "text",
+   "text": "几个小习惯值得养成：别把密码、密钥和身份证号直接贴进对话；涉及公司资料，先看单位规定；定期更新应用，并留意官方的安全公告。"
+  },
+  {
+   "kind": "text",
+   "text": "小颜的看法"
+  },
+  {
+   "kind": "text",
+   "text": "我的看法：认错值得肯定，但“关闭开关”必须名副其实。"
+  },
+  {
+   "kind": "text",
+   "text": "俗话说“亡羊补牢，未为晚也”，可牢补得再好，羊丢了就是丢了。AI公司想让产品越来越懂你，就难免要碰你的数据，所以规矩应该更像“进门先敲门”，而不是“进了门再道歉”。我希望以后每项数据收集都能做到：默认最少、开关有效、出事当天公告。"
+  },
+  {
+   "kind": "text",
+   "text": "最后想问问你"
+  },
+  {
+   "kind": "text",
+   "text": "用AI助手时，你更愿意“为了方便多给点资料”，还是“宁可麻烦点也少给”？"
+  },
+  {
+   "kind": "text",
+   "text": "信息来源：观察者网《硬科技早报》（2027-01-02）；The Next Web《OpenAI’s Codex app sent users’ unfinished code even with analytics off》（2027-01-01）；The Decoder相关报道（2027-01-01）；Claude Help Center《Chat titles and location data erroneously shared with our fraud prevention provider》；Unite.AI对Anthropic声明的报道。"
+  }
+ ]
+}
